@@ -52,6 +52,7 @@ A user can create projects and manage the ones they own. Each project is one boa
 | TSK-7 | Completed at | Set automatically when the task is moved into Done. Cleared when the task is moved into Backlog or In Progress.                                                                      |
 | TSK-8 | Category     | Optional. See Categories.                                                                                                                                                            |
 | TSK-9 | Assignee     | Optional. A task can be assigned to one person. The people to choose from come from the public FSMeet endpoint `GET /v1/users`. Users of type administrative and fan are not listed. |
+| TSK-10 | Share       | A task can be shared with a dedicated URL. Opening that URL while signed in opens the task. If the visitor is not signed in, they sign in first and then land on the task. |
 
 ## Categories
 

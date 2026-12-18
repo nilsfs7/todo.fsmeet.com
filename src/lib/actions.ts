@@ -24,6 +24,7 @@ import { readSession } from "./session";
 import type { TaskInput } from "./types";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+export type CreateTaskResult = { ok: true; id: string } | { ok: false; error: string };
 
 async function userId(): Promise<string> {
   const session = await readSession();
@@ -33,6 +34,7 @@ async function userId(): Promise<string> {
 
 function done(path: string): ActionResult {
   revalidatePath(path);
+  revalidatePath("/projects/[id]/tasks/[taskId]", "page");
   revalidatePath("/projects");
   return { ok: true };
 }
@@ -146,13 +148,14 @@ async function taskInput(draft: TaskDraft): Promise<{ ok: true; input: TaskInput
   };
 }
 
-export async function createTaskAction(projectId: string, draft: TaskDraft): Promise<ActionResult> {
+export async function createTaskAction(projectId: string, draft: TaskDraft): Promise<CreateTaskResult> {
   const actor = await userId();
   const input = await taskInput(draft);
   if (!input.ok) return input;
   const result = await createTask(getDb(), projectId, actor, input.input);
   if (!result.ok) return result;
-  return done(`/projects/${projectId}`);
+  done(`/projects/${projectId}`);
+  return { ok: true, id: result.value };
 }
 
 export async function updateTaskAction(
