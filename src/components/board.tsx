@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   DndContext,
   DragOverlay,
@@ -31,6 +32,7 @@ import {
 import type { Role } from "@/lib/domain";
 import type { TaskView } from "@/lib/types";
 import type { DirectoryPerson } from "@/lib/directory";
+import { projectHref, taskHref, taskIdFromPath } from "@/lib/paths";
 import { TaskDialog, effortLabel } from "./task-dialog";
 import { fieldClass, primaryButtonClass } from "./ui";
 import { SelectField, type MenuOption } from "./select-field";
@@ -59,6 +61,7 @@ export function Board({
   peopleError: string | null;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [, startTransition] = useTransition();
   const serialized = JSON.stringify(initialTasks);
   const [snapshot, setSnapshot] = useState(serialized);
@@ -74,7 +77,7 @@ export function Board({
   const [days, setDays] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | "new" | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const filter: TaskFilter = {
     category: category || null,
@@ -100,8 +103,18 @@ export function Board({
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const activeTask = tasks.find((task) => task.id === activeId) ?? null;
-  const openTask = openId && openId !== "new" ? (tasks.find((task) => task.id === openId) ?? null) : null;
-  const mode = openId === "new" ? { type: "create" as const } : openTask ? { type: "edit" as const, task: openTask } : null;
+  const openTaskId = taskIdFromPath(pathname, projectId);
+  const openTask = openTaskId ? (tasks.find((task) => task.id === openTaskId) ?? null) : null;
+  const mode = creating ? { type: "create" as const } : openTask ? { type: "edit" as const, task: openTask } : null;
+  const missingSharedTask = Boolean(openTaskId && !openTask && !creating);
+
+  function closeDialog() {
+    if (creating) {
+      setCreating(false);
+      return;
+    }
+    if (openTaskId) router.push(projectHref(projectId));
+  }
 
   function onDragStart(event: DragStartEvent) {
     setActiveId(String(event.active.id));
@@ -180,6 +193,11 @@ export function Board({
         <p className="mb-3 text-sm text-muted">Clear the filters to drag tasks.</p>
       ) : null}
       {error ? <p className="mb-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p> : null}
+      {missingSharedTask ? (
+        <p className="mb-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+          This task is not on the board. It may have been deleted.
+        </p>
+      ) : null}
 
       <DndContext
         sensors={sensors}
@@ -196,8 +214,8 @@ export function Board({
               tasks={visible.filter((task) => task.column === column)}
               canDrag={canDrag}
               canEdit={canEdit}
-              onOpen={setOpenId}
-              onCreate={() => setOpenId("new")}
+              projectId={projectId}
+              onCreate={() => setCreating(true)}
             />
           ))}
         </div>
@@ -218,7 +236,7 @@ export function Board({
         currentUserId={currentUserId}
         people={people}
         peopleError={peopleError}
-        onClose={() => setOpenId(null)}
+        onClose={closeDialog}
       />
     </div>
   );
@@ -248,14 +266,14 @@ function Column({
   tasks,
   canDrag,
   canEdit,
-  onOpen,
+  projectId,
   onCreate,
 }: {
   column: ColumnId;
   tasks: TaskView[];
   canDrag: boolean;
   canEdit: boolean;
-  onOpen: (id: string) => void;
+  projectId: string;
   onCreate: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: columnDropId(column) });
@@ -277,7 +295,7 @@ function Column({
         <div ref={setNodeRef} className="flex min-h-48 flex-col gap-2">
           {tasks.length === 0 ? <p className="px-1 text-sm text-muted">No tasks</p> : null}
           {tasks.map((task) => (
-            <TaskCard key={task.id} task={task} canDrag={canDrag} onOpen={() => onOpen(task.id)} />
+            <TaskCard key={task.id} task={task} canDrag={canDrag} href={taskHref(projectId, task.id)} />
           ))}
         </div>
       </SortableContext>
@@ -285,7 +303,7 @@ function Column({
   );
 }
 
-function TaskCard({ task, canDrag, onOpen }: { task: TaskView; canDrag: boolean; onOpen: () => void }) {
+function TaskCard({ task, canDrag, href }: { task: TaskView; canDrag: boolean; href: string }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     disabled: !canDrag,
@@ -313,9 +331,9 @@ function TaskCard({ task, canDrag, onOpen }: { task: TaskView; canDrag: boolean;
             <Grip />
           </button>
         ) : null}
-        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
+        <Link href={href} className="min-w-0 flex-1 text-left">
           <CardBody task={task} />
-        </button>
+        </Link>
       </div>
     </article>
   );

@@ -13,6 +13,8 @@ import {
 import { EFFORTS, EFFORT_LABELS, type Effort } from "@/lib/domain";
 import type { DirectoryPerson } from "@/lib/directory";
 import type { TaskView } from "@/lib/types";
+import { projectHref, taskHref } from "@/lib/paths";
+import { CopyLinkButton } from "./copy-link-button";
 import { LocalTime } from "./local-time";
 import { dangerButtonClass, fieldClass, primaryButtonClass, quietButtonClass } from "./ui";
 import { SelectField, SuggestField } from "./select-field";
@@ -53,9 +55,12 @@ export function TaskDialog({
       <div className="p-5">
         <div className="mb-4 flex items-start justify-between gap-3">
           <h2 className="font-display text-2xl">{mode.type === "create" ? "New task" : "Task"}</h2>
-          <button type="button" className={quietButtonClass} onClick={onClose}>
-            Close
-          </button>
+          <div className="flex items-center gap-2">
+            {mode.type === "edit" ? <CopyLinkButton path={taskHref(projectId, mode.task.id)} /> : null}
+            <button type="button" className={quietButtonClass} onClick={onClose}>
+              Close
+            </button>
+          </div>
         </div>
         <TaskForm
           key={mode.type === "edit" ? mode.task.id : "new"}
@@ -128,17 +133,25 @@ function TaskForm({
       assigneeId: String(form.get("assignee") ?? ""),
     };
     setPending(true);
-    const result =
-      mode.type === "create"
-        ? await createTaskAction(projectId, input)
-        : await updateTaskAction(projectId, task!.id, input);
+    if (mode.type === "create") {
+      const result = await createTaskAction(projectId, input);
+      setPending(false);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      onClose();
+      router.push(taskHref(projectId, result.id));
+      router.refresh();
+      return;
+    }
+    const result = await updateTaskAction(projectId, task!.id, input);
     setPending(false);
     if (!result.ok) {
       setError(result.error);
       return;
     }
     router.refresh();
-    if (mode.type === "create") onClose();
   }
 
   async function onDelete() {
@@ -151,6 +164,7 @@ function TaskForm({
       return;
     }
     onClose();
+    router.push(projectHref(projectId));
     router.refresh();
   }
 

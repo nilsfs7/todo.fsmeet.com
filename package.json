@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start -p 3003",
     "lint": "eslint",
-    "test": "tsx --test src/lib/domain.test.ts src/lib/data.test.ts"
+    "test": "tsx --test src/lib/domain.test.ts src/lib/data.test.ts src/lib/paths.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
