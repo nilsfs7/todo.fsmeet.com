@@ -29,13 +29,29 @@ dialog.task-dialog {
   margin: auto;
   border: 0;
   padding: 0;
-  width: min(40rem, calc(100vw - 1.5rem));
+  width: min(40rem, calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   max-height: min(46rem, calc(100vh - 1.5rem));
-  overflow: auto;
+  max-height: min(
+    46rem,
+    calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))
+  );
+  overflow: hidden;
   border-radius: 1rem;
   background: var(--color-card);
   color: inherit;
   box-shadow: 0 24px 80px rgba(28, 25, 21, 0.28);
+}
+
+dialog.task-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.task-dialog-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 dialog.task-dialog::backdrop {

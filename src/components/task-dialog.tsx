@@ -10,7 +10,7 @@ import {
   updateCommentAction,
   updateTaskAction,
 } from "@/lib/actions";
-import { EFFORTS, EFFORT_LABELS, type Effort } from "@/lib/domain";
+import { EFFORTS, EFFORT_LABELS, PLATFORMS, PLATFORM_LABELS, type Effort, type Platform } from "@/lib/domain";
 import type { DirectoryPerson } from "@/lib/directory";
 import type { TaskView } from "@/lib/types";
 import { projectHref, taskHref } from "@/lib/paths";
@@ -52,7 +52,7 @@ export function TaskDialog({
       }}
     >
       {mode ? (
-      <div className="p-5">
+      <div className="task-dialog-body p-5">
         <div className="mb-4 flex items-start justify-between gap-3">
           <h2 className="font-display text-2xl">{mode.type === "create" ? "New task" : "Task"}</h2>
           <div className="flex items-center gap-2">
@@ -129,6 +129,7 @@ function TaskForm({
       title: String(form.get("title") ?? ""),
       description: String(form.get("description") ?? ""),
       effort: String(form.get("effort") ?? ""),
+      platform: String(form.get("platform") ?? ""),
       category: String(form.get("category") ?? ""),
       assigneeId: String(form.get("assignee") ?? ""),
     };
@@ -196,6 +197,18 @@ function TaskForm({
             options={[
               { value: "", label: "No estimate" },
               ...EFFORTS.map((effort) => ({ value: effort, label: EFFORT_LABELS[effort] })),
+            ]}
+          />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block font-medium">Platform</span>
+          <SelectField
+            name="platform"
+            defaultValue={task?.platform ?? ""}
+            disabled={locked}
+            options={[
+              { value: "", label: "No platform" },
+              ...PLATFORMS.map((platform) => ({ value: platform, label: PLATFORM_LABELS[platform] })),
             ]}
           />
         </label>
@@ -427,4 +440,8 @@ function CommentEditor({
 
 export function effortLabel(effort: Effort | null): string | null {
   return effort ? EFFORT_LABELS[effort] : null;
+}
+
+export function platformLabel(platform: Platform | null): string | null {
+  return platform ? PLATFORM_LABELS[platform] : null;
 }

@@ -47,6 +47,7 @@ const SCHEMA = [
     title VARCHAR(200) NOT NULL,
     description TEXT NULL,
     effort VARCHAR(8) NULL,
+    platform VARCHAR(8) NULL,
     category VARCHAR(80) NULL,
     column_name VARCHAR(20) NOT NULL,
     position INT NOT NULL,
@@ -58,6 +59,7 @@ const SCHEMA = [
     CONSTRAINT fk_tasks_creator FOREIGN KEY (creator_id) REFERENCES users (id),
     CONSTRAINT fk_tasks_assignee FOREIGN KEY (assignee_id) REFERENCES users (id),
     CONSTRAINT chk_task_effort CHECK (effort IS NULL OR effort IN ('xs', 's', 'm', 'l', 'xl')),
+    CONSTRAINT chk_task_platform CHECK (platform IS NULL OR platform IN ('web', 'mobile')),
     CONSTRAINT chk_task_column CHECK (column_name IN ('backlog', 'in_progress', 'done'))
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   `CREATE TABLE IF NOT EXISTS comments (
@@ -111,6 +113,7 @@ async function ensureSchema(pool: Pool): Promise<void> {
   for (const statement of SCHEMA) {
     await pool.query(statement);
   }
+  await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS platform VARCHAR(8) NULL");
 }
 
 function createSql(pool: Pool, ready: Promise<void>, cleanup?: () => Promise<void>): Sql {

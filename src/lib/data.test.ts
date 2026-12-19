@@ -119,6 +119,31 @@ test("column moves stamp start and completion times", async () => {
   }
 });
 
+test("a task can be marked for web or mobile", async () => {
+  const { db, projectOf } = await fixture();
+  try {
+    const project = await projectOf("ada", "Clients");
+    const created = await createTask(db, project, "ada", { title: "Login screen", platform: "mobile" });
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+
+    let task = (await getBoard(db, project, "ada"))?.tasks[0];
+    assert.equal(task?.platform, "mobile");
+
+    assert.equal((await updateTask(db, project, "ada", created.value, { title: "Login screen", platform: "web" })).ok, true);
+    task = (await getBoard(db, project, "ada"))?.tasks[0];
+    assert.equal(task?.platform, "web");
+
+    assert.equal((await updateTask(db, project, "ada", created.value, { title: "Login screen", platform: "" })).ok, true);
+    task = (await getBoard(db, project, "ada"))?.tasks[0];
+    assert.equal(task?.platform, null);
+
+    assert.equal((await createTask(db, project, "ada", { title: "Bad", platform: "desktop" })).ok, false);
+  } finally {
+    await db.close();
+  }
+});
+
 test("a task can be assigned to a person and unassigned again", async () => {
   const { db, projectOf } = await fixture();
   try {

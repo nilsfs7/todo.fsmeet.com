@@ -8,11 +8,13 @@ import {
   canView,
   categorySuggestions,
   isEffort,
+  isPlatform,
   LIMITS,
   normalizeCategory,
   resolveRole,
   type ColumnId,
   type Effort,
+  type Platform,
   type Role,
 } from "./domain";
 import type {
@@ -61,6 +63,7 @@ type TaskRow = {
   title: string;
   description: string | null;
   effort: Effort | null;
+  platform: Platform | null;
   category: string | null;
   column_name: ColumnId;
   position: number;
@@ -405,6 +408,7 @@ function toTask(row: TaskRow, comments: CommentView[]): TaskView {
     title: row.title,
     description: row.description,
     effort: row.effort,
+    platform: row.platform,
     category: row.category,
     column: row.column_name,
     position: Number(row.position),
@@ -473,20 +477,31 @@ function parseEffort(value: string | null | undefined): Result<Effort | null> {
   return ok(raw);
 }
 
+function parsePlatform(value: string | null | undefined): Result<Platform | null> {
+  const raw = (value ?? "").trim();
+  if (!raw) return ok(null);
+  if (!isPlatform(raw)) return fail("Choose web or mobile.");
+  return ok(raw);
+}
+
 function parseTaskInput(input: TaskInput): Result<{
   title: string;
   description: string | null;
   effort: Effort | null;
+  platform: Platform | null;
   category: string | null;
 }> {
   const title = cleanText(input.title, LIMITS.title);
   if (!title) return fail("Title is required.");
   const effort = parseEffort(input.effort);
   if (!effort.ok) return effort;
+  const platform = parsePlatform(input.platform);
+  if (!platform.ok) return platform;
   return ok({
     title,
     description: optionalText(input.description, LIMITS.description),
     effort: effort.value,
+    platform: platform.value,
     category: normalizeCategory(input.category),
   });
 }
@@ -511,9 +526,9 @@ export async function createTask(
   const id = randomUUID();
   await db.run(
     `INSERT INTO tasks (
-       id, project_id, creator_id, title, description, effort, category,
+       id, project_id, creator_id, title, description, effort, platform, category,
        column_name, position, created_at, started_at, completed_at, assignee_id
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, 'backlog', ?, ?, NULL, NULL, ?)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'backlog', ?, ?, NULL, NULL, ?)`,
     [
       id,
       projectId,
@@ -521,6 +536,7 @@ export async function createTask(
       parsed.value.title,
       parsed.value.description,
       parsed.value.effort,
+      parsed.value.platform,
       parsed.value.category,
       Number(positionRow?.max_position ?? -1) + 1,
       nowIso(),
@@ -544,11 +560,12 @@ export async function updateTask(
   if (!parsed.ok) return parsed;
   const assignee = await resolveAssignee(db, input.assignee);
   if (!assignee.ok) return assignee;
-  const fields = ["title = ?", "description = ?", "effort = ?", "category = ?"];
+  const fields = ["title = ?", "description = ?", "effort = ?", "platform = ?", "category = ?"];
   const values: SqlValue[] = [
     parsed.value.title,
     parsed.value.description,
     parsed.value.effort,
+    parsed.value.platform,
     parsed.value.category,
   ];
   if (assignee.value !== undefined) {

@@ -24,6 +24,8 @@ import {
   columnDropId,
   filtersAreActive,
   orderFromTasks,
+  PLATFORMS,
+  PLATFORM_LABELS,
   reorderTasks,
   taskMatchesFilter,
   type ColumnId,
@@ -33,7 +35,7 @@ import type { Role } from "@/lib/domain";
 import type { TaskView } from "@/lib/types";
 import type { DirectoryPerson } from "@/lib/directory";
 import { projectHref, taskHref, taskIdFromPath } from "@/lib/paths";
-import { TaskDialog, effortLabel } from "./task-dialog";
+import { TaskDialog, effortLabel, platformLabel } from "./task-dialog";
 import { fieldClass, primaryButtonClass } from "./ui";
 import { SelectField, type MenuOption } from "./select-field";
 
@@ -74,6 +76,7 @@ export function Board({
   const [category, setCategory] = useState("");
   const [creatorId, setCreatorId] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
+  const [platform, setPlatform] = useState("");
   const [days, setDays] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -83,6 +86,7 @@ export function Board({
     category: category || null,
     creatorId: creatorId || null,
     assigneeId: assigneeId || null,
+    platform: platform || null,
     youngerThanDays: Number(days) > 0 ? Number(days) : null,
   };
   const filtering = filtersAreActive(filter);
@@ -142,7 +146,7 @@ export function Board({
 
   return (
     <div>
-      <div className="mb-4 grid gap-3 rounded-2xl border border-line bg-card p-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="mb-4 grid gap-3 rounded-2xl border border-line bg-card p-3 sm:grid-cols-2 xl:grid-cols-6">
         <FilterSelect
           label="Category"
           value={category}
@@ -160,6 +164,15 @@ export function Board({
           value={assigneeId}
           onChange={setAssigneeId}
           options={[{ value: "", label: "Anyone" }, ...assignees.map((person) => ({ value: person.id, label: person.name }))]}
+        />
+        <FilterSelect
+          label="Platform"
+          value={platform}
+          onChange={setPlatform}
+          options={[
+            { value: "", label: "Any platform" },
+            ...PLATFORMS.map((value) => ({ value, label: PLATFORM_LABELS[value] })),
+          ]}
         />
         <label className="block text-xs font-medium text-muted">
           Younger than (days)
@@ -181,6 +194,7 @@ export function Board({
               setCategory("");
               setCreatorId("");
               setAssigneeId("");
+              setPlatform("");
               setDays("");
             }}
           >
@@ -341,10 +355,12 @@ function TaskCard({ task, canDrag, href }: { task: TaskView; canDrag: boolean; h
 
 function CardBody({ task }: { task: TaskView }) {
   const effort = effortLabel(task.effort);
+  const platform = platformLabel(task.platform);
   return (
     <>
       <h3 className="font-medium leading-snug">{task.title}</h3>
       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+        {platform ? <span className="rounded-full bg-paper px-2 py-0.5 font-medium text-ink">{platform}</span> : null}
         {task.category ? <span className="rounded-full bg-paper px-2 py-0.5 text-ink">{task.category}</span> : null}
         {effort ? <span className="rounded-full bg-navy/10 px-2 py-0.5 font-medium text-navy">{effort}</span> : null}
         {task.assigneeName ? <span className="text-ink">Assigned to {task.assigneeName}</span> : null}

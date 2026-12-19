@@ -119,6 +119,7 @@ type TaskDraft = {
   title: string;
   description?: string | null;
   effort?: string | null;
+  platform?: string | null;
   category?: string | null;
   assigneeId?: string | null;
 };
@@ -129,6 +130,7 @@ async function taskInput(draft: TaskDraft): Promise<{ ok: true; input: TaskInput
     title: draft.title,
     description: draft.description,
     effort: draft.effort,
+    platform: draft.platform,
     category: draft.category,
   };
   if (!assigneeId) return { ok: true, input: { ...base, assignee: null } };
