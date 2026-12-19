@@ -18,6 +18,14 @@ export const EFFORT_LABELS: Record<Effort, string> = {
   xl: "XL",
 };
 
+export const PLATFORMS = ["web", "mobile"] as const;
+export type Platform = (typeof PLATFORMS)[number];
+
+export const PLATFORM_LABELS: Record<Platform, string> = {
+  web: "Web",
+  mobile: "Mobile",
+};
+
 export const LIMITS = {
   title: 200,
   description: 5000,
@@ -40,6 +48,7 @@ export type TaskFilter = {
   category?: string | null;
   creatorId?: string | null;
   assigneeId?: string | null;
+  platform?: string | null;
   youngerThanDays?: number | null;
 };
 
@@ -49,6 +58,10 @@ export function isColumn(value: string): value is ColumnId {
 
 export function isEffort(value: string): value is Effort {
   return (EFFORTS as readonly string[]).includes(value);
+}
+
+export function isPlatform(value: string): value is Platform {
+  return (PLATFORMS as readonly string[]).includes(value);
 }
 
 export function columnDropId(column: ColumnId): string {
@@ -252,6 +265,7 @@ export function taskMatchesFilter(
     category: string | null;
     creatorId: string;
     assigneeId: string | null;
+    platform: string | null;
     createdAt: string;
   },
   filter: TaskFilter,
@@ -260,6 +274,7 @@ export function taskMatchesFilter(
   if (filter.category && task.category !== filter.category) return false;
   if (filter.creatorId && task.creatorId !== filter.creatorId) return false;
   if (filter.assigneeId && task.assigneeId !== filter.assigneeId) return false;
+  if (filter.platform && task.platform !== filter.platform) return false;
   if (filter.youngerThanDays && filter.youngerThanDays > 0) {
     if (!isYoungerThan(task.createdAt, filter.youngerThanDays, nowMs)) return false;
   }
@@ -268,6 +283,10 @@ export function taskMatchesFilter(
 
 export function filtersAreActive(filter: TaskFilter): boolean {
   return Boolean(
-    filter.category || filter.creatorId || filter.assigneeId || (filter.youngerThanDays && filter.youngerThanDays > 0),
+    filter.category ||
+      filter.creatorId ||
+      filter.assigneeId ||
+      filter.platform ||
+      (filter.youngerThanDays && filter.youngerThanDays > 0),
   );
 }

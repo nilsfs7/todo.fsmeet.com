@@ -53,6 +53,7 @@ A user can create projects and manage the ones they own. Each project is one boa
 | TSK-8 | Category     | Optional. See Categories.                                                                                                                                                            |
 | TSK-9 | Assignee     | Optional. A task can be assigned to one person. The people to choose from come from the public FSMeet endpoint `GET /v1/users`. Users of type administrative and fan are not listed. |
 | TSK-10 | Share       | A task can be shared with a dedicated URL. Opening that URL while signed in opens the task. If the visitor is not signed in, they sign in first and then land on the task. |
+| TSK-11 | Platform    | Optional. A combo box with the values web and mobile, so it is clear which component is being worked on. |
 
 ## Categories
 
@@ -89,7 +90,8 @@ Tasks can be filtered. Several filters can be active at the same time; a task mu
 | FLT-2 | Creator  | Filter by the user who created the task.      |
 | FLT-3 | Age      | Filter to tasks younger than X days.          |
 | FLT-4 | Assignee | Filter by the person the task is assigned to. |
-| FLT-5 | Combine  | More than one filter can be applied together. |
+| FLT-5 | Platform | Filter by platform.                           |
+| FLT-6 | Combine  | More than one filter can be applied together. |
 
 ## Appearance
 

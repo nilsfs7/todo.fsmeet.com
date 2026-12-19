@@ -1,4 +1,4 @@
-import type { ColumnId, Effort, Role } from "./domain";
+import type { ColumnId, Effort, Platform, Role } from "./domain";
 
 export type CommentView = {
   id: string;
@@ -14,6 +14,7 @@ export type TaskView = {
   title: string;
   description: string | null;
   effort: Effort | null;
+  platform: Platform | null;
   category: string | null;
   column: ColumnId;
   position: number;
@@ -59,6 +60,7 @@ export type TaskInput = {
   title: string;
   description?: string | null;
   effort?: string | null;
+  platform?: string | null;
   category?: string | null;
   assignee?: AssigneeInput | null;
 };

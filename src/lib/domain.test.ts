@@ -112,19 +112,27 @@ test("filters combine and younger-than is strict", () => {
     category: "Bug",
     creatorId: "ada",
     assigneeId: "nils",
+    platform: "web",
     createdAt: "2026-10-30T12:00:00.000Z",
   };
   assert.equal(
-    taskMatchesFilter(sample, { category: "Bug", creatorId: "ada", assigneeId: "nils", youngerThanDays: 2 }, NOW_MS),
+    taskMatchesFilter(
+      sample,
+      { category: "Bug", creatorId: "ada", assigneeId: "nils", platform: "web", youngerThanDays: 2 },
+      NOW_MS,
+    ),
     true,
   );
   assert.equal(taskMatchesFilter(sample, { assigneeId: "ada" }, NOW_MS), false);
   assert.equal(taskMatchesFilter({ ...sample, assigneeId: null }, { assigneeId: "nils" }, NOW_MS), false);
   assert.equal(taskMatchesFilter(sample, { category: "Idea" }, NOW_MS), false);
+  assert.equal(taskMatchesFilter(sample, { platform: "mobile" }, NOW_MS), false);
+  assert.equal(taskMatchesFilter({ ...sample, platform: null }, { platform: "web" }, NOW_MS), false);
   assert.equal(isYoungerThan(sample.createdAt, 1, NOW_MS), false);
   assert.equal(filtersAreActive({}), false);
   assert.equal(filtersAreActive({ youngerThanDays: 3 }), true);
   assert.equal(filtersAreActive({ assigneeId: "nils" }), true);
+  assert.equal(filtersAreActive({ platform: "mobile" }), true);
 });
 
 test("access is owner, invite, public read, or none", () => {
