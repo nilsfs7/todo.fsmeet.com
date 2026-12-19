@@ -106,11 +106,3 @@ Tasks can be filtered. Several filters can be active at the same time; a task mu
 | TEC-1 | Framework   | Use Next.js.                                                              |
 | TEC-2 | OAuth       | Use the FSMeet backend for OAuth: https://api.fsmeet.dffb.org/api/#/OAuth |
 | TEC-3 | Domain      | The app is served at `todo.fsmeet.com`.                                   |
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
