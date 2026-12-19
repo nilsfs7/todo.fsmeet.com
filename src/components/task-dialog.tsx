@@ -54,7 +54,7 @@ export function TaskDialog({
       {mode ? (
       <div className="task-dialog-body p-5">
         <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 className="font-display text-2xl">{mode.type === "create" ? "New task" : "Task"}</h2>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">{mode.type === "create" ? "New task" : "Task"}</h2>
           <div className="flex items-center gap-2">
             {mode.type === "edit" ? <CopyLinkButton path={taskHref(projectId, mode.task.id)} /> : null}
             <button type="button" className={quietButtonClass} onClick={onClose}>
@@ -171,13 +171,13 @@ function TaskForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      {error ? <p className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p className="rounded-lg border border-critical/20 bg-critical/5 px-3 py-2 text-sm text-critical">{error}</p> : null}
       <label className="block text-sm">
-        <span className="mb-1 block font-medium">Title</span>
+        <span className="mb-1 block font-medium text-foreground">Title</span>
         <input name="title" required maxLength={200} defaultValue={task?.title ?? ""} disabled={locked} className={fieldClass} />
       </label>
       <label className="block text-sm">
-        <span className="mb-1 block font-medium">Description</span>
+        <span className="mb-1 block font-medium text-foreground">Description</span>
         <textarea
           name="description"
           rows={4}
@@ -189,7 +189,7 @@ function TaskForm({
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
-          <span className="mb-1 block font-medium">Effort</span>
+          <span className="mb-1 block font-medium text-foreground">Effort</span>
           <SelectField
             name="effort"
             defaultValue={task?.effort ?? ""}
@@ -201,7 +201,7 @@ function TaskForm({
           />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block font-medium">Platform</span>
+          <span className="mb-1 block font-medium text-foreground">Platform</span>
           <SelectField
             name="platform"
             defaultValue={task?.platform ?? ""}
@@ -213,7 +213,7 @@ function TaskForm({
           />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block font-medium">Category</span>
+          <span className="mb-1 block font-medium text-foreground">Category</span>
           <SuggestField
             name="category"
             maxLength={80}
@@ -225,7 +225,7 @@ function TaskForm({
         </label>
       </div>
       <label className="block text-sm">
-        <span className="mb-1 block font-medium">Assigned to</span>
+        <span className="mb-1 block font-medium text-foreground">Assigned to</span>
         <SelectField
           name="assignee"
           defaultValue={task?.assigneeId ?? ""}
@@ -238,31 +238,31 @@ function TaskForm({
             })),
           ]}
         />
-        {peopleError ? <span className="mt-1 block text-xs text-danger">{peopleError}</span> : null}
+        {peopleError ? <span className="mt-1 block text-xs text-critical">{peopleError}</span> : null}
       </label>
       {mode.type === "create" ? (
-        <p className="text-xs text-muted">New tasks are added to Backlog. Categories already used in this project are suggested.</p>
+        <p className="text-xs text-muted-foreground">New tasks are added to Backlog. Categories already used in this project are suggested.</p>
       ) : (
-        <dl className="grid grid-cols-2 gap-2 rounded-lg bg-paper px-3 py-2 text-xs text-muted">
+        <dl className="grid grid-cols-2 gap-2 rounded-xl border border-border/80 bg-canvas px-3.5 py-2.5 text-xs text-muted-foreground">
           <div>
             <dt>Creator</dt>
-            <dd className="text-ink">{task?.creatorName}</dd>
+            <dd className="font-medium text-foreground">{task?.creatorName}</dd>
           </div>
           <div>
             <dt>Created</dt>
-            <dd className="text-ink">
+            <dd className="font-medium text-foreground">
               <LocalTime iso={task?.createdAt ?? null} />
             </dd>
           </div>
           <div>
             <dt>Started</dt>
-            <dd className="text-ink">
+            <dd className="font-medium text-foreground">
               <LocalTime iso={task?.startedAt ?? null} />
             </dd>
           </div>
           <div>
             <dt>Finished</dt>
-            <dd className="text-ink">
+            <dd className="font-medium text-foreground">
               <LocalTime iso={task?.completedAt ?? null} />
             </dd>
           </div>
@@ -327,14 +327,14 @@ function Comments({
   }
 
   return (
-    <section className="mt-6 border-t border-line pt-4">
-      <h3 className="mb-3 text-sm font-semibold">Comments</h3>
+    <section className="mt-6 border-t border-border pt-4">
+      <h3 className="mb-3 text-sm font-semibold text-foreground">Comments</h3>
       <ul className="space-y-3">
-        {task.comments.length === 0 ? <li className="text-sm text-muted">No comments yet.</li> : null}
+        {task.comments.length === 0 ? <li className="text-sm text-muted-foreground">No comments yet.</li> : null}
         {task.comments.map((comment) => (
-          <li key={comment.id} className="rounded-lg border border-line bg-white px-3 py-2">
-            <div className="mb-1 flex items-baseline justify-between gap-3 text-xs text-muted">
-              <span className="font-medium text-ink">{comment.authorName}</span>
+          <li key={comment.id} className="rounded-xl border border-border bg-canvas/60 px-3.5 py-2.5">
+            <div className="mb-1 flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{comment.authorName}</span>
               <span>
                 <LocalTime iso={comment.createdAt} />
                 {comment.updatedAt ? " · edited" : ""}
@@ -357,12 +357,12 @@ function Comments({
                 <p className="whitespace-pre-wrap text-sm">{comment.body}</p>
                 {comment.authorId === currentUserId ? (
                   <div className="mt-2 flex gap-2">
-                    <button type="button" className="text-xs text-navy" onClick={() => setEditingId(comment.id)}>
+                    <button type="button" className="text-xs font-medium text-brand hover:text-brand-strong" onClick={() => setEditingId(comment.id)}>
                       Edit
                     </button>
                     <button
                       type="button"
-                      className="text-xs text-danger"
+                      className="text-xs font-medium text-critical hover:text-critical-dark"
                       onClick={async () => {
                         if (!window.confirm("Delete this comment?")) return;
                         const result = await deleteCommentAction(projectId, comment.id);
@@ -383,7 +383,7 @@ function Comments({
         ))}
       </ul>
       <form onSubmit={onAdd} className="mt-3 space-y-2">
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {error ? <p className="text-sm text-critical">{error}</p> : null}
         <textarea
           value={body}
           onChange={(event) => setBody(event.target.value)}
@@ -425,7 +425,7 @@ function CommentEditor({
       className="space-y-2"
     >
       <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={3} className={fieldClass} />
-      {error ? <p className="text-xs text-danger">{error}</p> : null}
+      {error ? <p className="text-xs text-critical">{error}</p> : null}
       <div className="flex gap-2">
         <button type="submit" className={primaryButtonClass} disabled={pending}>
           Save

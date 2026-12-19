@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LogoFSMeet } from "@/components/logo";
+import { primaryButtonClass } from "@/components/ui";
 import { readSession } from "@/lib/session";
 import { sanitizeReturnTo } from "@/lib/site";
-import { primaryButtonClass } from "@/components/ui";
 
 const ERRORS: Record<string, string> = {
   config: "FSMeet login is not configured yet. Set FSMEET_OAUTH_CLIENT_ID and register the redirect URL.",
@@ -25,14 +26,22 @@ export default async function LoginPage({
   const start = `/api/auth/fsmeet/start?returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-16">
-      <p className="text-sm font-medium tracking-wide text-navy">FSMeet</p>
-      <h1 className="mt-2 font-display text-5xl text-ink">Todo</h1>
-      <p className="mt-3 text-muted">A board for the work you share with other FSMeet users. Sign in to continue.</p>
-      {error ? <p className="mt-6 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p> : null}
-      <Link href={start} className={`${primaryButtonClass} mt-8`}>
-        Sign in with FSMeet
-      </Link>
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-16">
+      <div className="rounded-2xl border border-border bg-background p-8 shadow-sm">
+        <LogoFSMeet size="hero" />
+        <h1 className="mt-6 text-2xl font-semibold tracking-tight text-foreground">Sign in to your boards</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          A board for the work you share with other FSMeet users. Sign in to continue.
+        </p>
+        {error ? (
+          <p className="mt-5 rounded-lg border border-critical/20 bg-critical/5 px-3 py-2 text-sm text-critical">
+            {error}
+          </p>
+        ) : null}
+        <Link href={start} className={`${primaryButtonClass} mt-6 h-11 w-full rounded-xl text-base font-semibold`}>
+          Sign in with FSMeet
+        </Link>
+      </div>
     </main>
   );
 }

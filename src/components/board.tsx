@@ -40,7 +40,7 @@ import { fieldClass, primaryButtonClass } from "./ui";
 import { SelectField, type MenuOption } from "./select-field";
 
 const DOT: Record<ColumnId, string> = {
-  backlog: "bg-muted",
+  backlog: "bg-neutral-400",
   in_progress: "bg-progress",
   done: "bg-done",
 };
@@ -146,7 +146,7 @@ export function Board({
 
   return (
     <div>
-      <div className="mb-4 grid gap-3 rounded-2xl border border-line bg-card p-3 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="mb-5 grid gap-3 rounded-2xl border border-border bg-background p-4 shadow-xs sm:grid-cols-2 xl:grid-cols-6">
         <FilterSelect
           label="Category"
           value={category}
@@ -174,7 +174,7 @@ export function Board({
             ...PLATFORMS.map((value) => ({ value, label: PLATFORM_LABELS[value] })),
           ]}
         />
-        <label className="block text-xs font-medium text-muted">
+        <label className="block text-xs font-medium text-muted-foreground">
           Younger than (days)
           <input
             type="number"
@@ -188,7 +188,7 @@ export function Board({
         <div className="flex items-end">
           <button
             type="button"
-            className="text-sm text-navy disabled:text-muted"
+            className="text-sm font-medium text-brand transition-colors hover:text-brand-strong disabled:text-muted-foreground"
             disabled={!filtering}
             onClick={() => {
               setCategory("");
@@ -204,11 +204,11 @@ export function Board({
       </div>
 
       {filtering && canEdit ? (
-        <p className="mb-3 text-sm text-muted">Clear the filters to drag tasks.</p>
+        <p className="mb-3 text-sm text-muted-foreground">Clear the filters to drag tasks.</p>
       ) : null}
-      {error ? <p className="mb-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p className="mb-3 rounded-lg border border-critical/20 bg-critical/5 px-3 py-2 text-sm text-critical">{error}</p> : null}
       {missingSharedTask ? (
-        <p className="mb-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+        <p className="mb-3 rounded-lg border border-critical/20 bg-critical/5 px-3 py-2 text-sm text-critical">
           This task is not on the board. It may have been deleted.
         </p>
       ) : null}
@@ -235,7 +235,7 @@ export function Board({
         </div>
         <DragOverlay>
           {activeTask ? (
-            <article className="rounded-xl border border-line bg-card px-3 py-3 shadow-lg">
+            <article className="rounded-xl border border-border bg-background px-3.5 py-3 shadow-lg">
               <CardBody task={activeTask} />
             </article>
           ) : null}
@@ -268,7 +268,7 @@ function FilterSelect({
   options: MenuOption[];
 }) {
   return (
-    <label className="block text-xs font-medium text-muted">
+    <label className="block text-xs font-medium text-muted-foreground">
       {label}
       <SelectField className="mt-1" value={value} onValueChange={onChange} options={options} />
     </label>
@@ -292,12 +292,12 @@ function Column({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: columnDropId(column) });
   return (
-    <section className={`rounded-2xl border bg-paper/60 p-3 ${isOver ? "border-navy" : "border-line"}`}>
+    <section className={`rounded-2xl border p-3.5 transition-colors ${isOver ? "border-brand bg-brand-soft/40" : "border-border bg-muted/60"}`}>
       <header className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <span className={`h-2.5 w-2.5 rounded-full ${DOT[column]}`} />
           {COLUMN_LABELS[column]}
-          <span className="font-normal text-muted">{tasks.length}</span>
+          <span className="rounded-full border border-border/80 bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground">{tasks.length}</span>
         </h2>
         {column === "backlog" && canEdit ? (
           <button type="button" className={primaryButtonClass} onClick={onCreate}>
@@ -307,7 +307,7 @@ function Column({
       </header>
       <SortableContext items={tasks.map((task) => task.id)} strategy={verticalListSortingStrategy}>
         <div ref={setNodeRef} className="flex min-h-48 flex-col gap-2">
-          {tasks.length === 0 ? <p className="px-1 text-sm text-muted">No tasks</p> : null}
+          {tasks.length === 0 ? <p className="px-1 text-sm text-muted-foreground">No tasks</p> : null}
           {tasks.map((task) => (
             <TaskCard key={task.id} task={task} canDrag={canDrag} href={taskHref(projectId, task.id)} />
           ))}
@@ -331,13 +331,13 @@ function TaskCard({ task, canDrag, href }: { task: TaskView; canDrag: boolean; h
     <article
       ref={setNodeRef}
       style={style}
-      className={`rounded-xl border border-line bg-card px-3 py-3 shadow-sm ${isDragging ? "opacity-40" : ""}`}
+      className={`rounded-xl border border-border bg-background px-3.5 py-3 shadow-xs transition-all duration-150 hover:border-neutral-300 hover:shadow-sm ${isDragging ? "opacity-40" : ""}`}
     >
       <div className="flex gap-2">
         {canDrag ? (
           <button
             type="button"
-            className="mt-0.5 cursor-grab touch-none text-muted"
+            className="mt-0.5 cursor-grab touch-none text-muted-foreground hover:text-foreground"
             aria-label={`Drag ${task.title}`}
             {...attributes}
             {...listeners}
@@ -358,15 +358,15 @@ function CardBody({ task }: { task: TaskView }) {
   const platform = platformLabel(task.platform);
   return (
     <>
-      <h3 className="font-medium leading-snug">{task.title}</h3>
+      <h3 className="font-medium leading-snug text-foreground">{task.title}</h3>
       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-        {platform ? <span className="rounded-full bg-paper px-2 py-0.5 font-medium text-ink">{platform}</span> : null}
-        {task.category ? <span className="rounded-full bg-paper px-2 py-0.5 text-ink">{task.category}</span> : null}
-        {effort ? <span className="rounded-full bg-navy/10 px-2 py-0.5 font-medium text-navy">{effort}</span> : null}
-        {task.assigneeName ? <span className="text-ink">Assigned to {task.assigneeName}</span> : null}
-        <span className="text-muted">{task.creatorName}</span>
+        {platform ? <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">{platform}</span> : null}
+        {task.category ? <span className="rounded-full border border-border bg-background px-2 py-0.5 text-muted-foreground">{task.category}</span> : null}
+        {effort ? <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand-strong">{effort}</span> : null}
+        {task.assigneeName ? <span className="text-foreground">Assigned to {task.assigneeName}</span> : null}
+        <span className="text-muted-foreground">{task.creatorName}</span>
         {task.comments.length > 0 ? (
-          <span className="text-muted">
+          <span className="text-muted-foreground">
             {task.comments.length} {task.comments.length === 1 ? "comment" : "comments"}
           </span>
         ) : null}

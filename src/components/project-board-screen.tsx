@@ -38,16 +38,24 @@ export async function ProjectBoardScreen({ projectId }: { projectId: string }) {
   return (
     <>
       <AppHeader session={session} />
-      <main className="mx-auto max-w-[1400px] px-4 py-6">
+      <main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 md:px-8">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">
-              {ROLE_LABEL[board.role]}
-              {board.project.publicRead ? " · Public to read" : ""}
-            </p>
-            <h1 className="font-display text-4xl">{board.project.title}</h1>
-            {board.project.description ? <p className="mt-2 max-w-2xl text-muted">{board.project.description}</p> : null}
-            <p className="mt-2 text-xs text-muted">
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded-full bg-brand-soft px-2.5 py-0.5 font-medium text-brand-strong">
+                {ROLE_LABEL[board.role]}
+              </span>
+              {board.project.publicRead ? (
+                <span className="rounded-full bg-muted px-2.5 py-0.5 font-medium text-muted-foreground">
+                  Public to read
+                </span>
+              ) : null}
+            </div>
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground">{board.project.title}</h1>
+            {board.project.description ? (
+              <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">{board.project.description}</p>
+            ) : null}
+            <p className="mt-2 text-xs text-muted-foreground">
               Created <LocalTime iso={board.project.createdAt} />
               {board.role !== "owner" ? ` by ${board.project.ownerName}` : ""}
             </p>

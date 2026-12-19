@@ -7,7 +7,7 @@ import { fieldClass } from "./ui";
 export type MenuOption = { value: string; label: string };
 
 const menuClass =
-  "absolute z-40 max-h-64 w-full overflow-auto rounded-xl border border-line bg-card p-1 text-sm text-ink shadow-[0_16px_40px_rgba(28,25,21,0.16)]";
+  "absolute z-40 max-h-64 w-full overflow-auto rounded-xl border border-border bg-background p-1 text-sm text-foreground shadow-md";
 
 export function SelectField({
   name,
@@ -273,7 +273,7 @@ function MenuItem({
         onPick();
       }}
       className={`cursor-pointer rounded-lg px-3 py-2 ${
-        selected ? "bg-navy font-medium text-white" : active ? "bg-paper text-ink" : "text-ink"
+        selected ? "bg-brand font-medium text-brand-foreground" : active ? "bg-muted text-foreground" : "text-foreground"
       }`}
     >
       {label}
@@ -283,7 +283,7 @@ function MenuItem({
 
 function Chevron() {
   return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="shrink-0 text-muted">
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="shrink-0 text-muted-foreground">
       <path d="M3 5.2 7 9l4-3.8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
