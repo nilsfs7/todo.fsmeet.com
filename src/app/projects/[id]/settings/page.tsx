@@ -48,23 +48,30 @@ export default async function ProjectSettingsPage({
   return (
     <>
       <AppHeader session={session} />
-      <main className="mx-auto max-w-2xl px-4 py-8">
-        <Link href={`/projects/${id}`} className="text-sm text-navy">
-          Back to board
+      <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+        <Link href={`/projects/${id}`} className="text-sm font-medium text-brand hover:text-brand-strong">
+          &larr; Back to board
         </Link>
-        <h1 className="mt-3 font-display text-4xl">Settings</h1>
-        <p className="mt-2 text-muted">{board.project.title}</p>
-        {error ? <p className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p> : null}
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground">Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{board.project.title}</p>
+        {error ? (
+          <p className="mt-4 rounded-lg border border-critical/20 bg-critical/5 px-3 py-2 text-sm text-critical">
+            {error}
+          </p>
+        ) : null}
 
-        <form action={updateProjectAction} className="mt-8 space-y-4 rounded-2xl border border-line bg-card p-4">
-          <h2 className="font-semibold">Project</h2>
+        <form
+          action={updateProjectAction}
+          className="mt-8 space-y-4 rounded-2xl border border-border bg-background p-6 shadow-xs"
+        >
+          <h2 className="text-base font-semibold text-foreground">Project</h2>
           <input type="hidden" name="projectId" value={id} />
           <label className="block text-sm">
-            <span className="mb-1 block font-medium">Title</span>
+            <span className="mb-1.5 block font-medium text-foreground">Title</span>
             <input name="title" required maxLength={200} defaultValue={board.project.title} className={fieldClass} />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block font-medium">Description</span>
+            <span className="mb-1.5 block font-medium text-foreground">Description</span>
             <textarea
               name="description"
               rows={4}
@@ -73,25 +80,34 @@ export default async function ProjectSettingsPage({
               className={fieldClass}
             />
           </label>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="publicRead" defaultChecked={board.project.publicRead} className="mt-1" />
+          <label className="flex items-start gap-2.5 text-sm">
+            <input
+              type="checkbox"
+              name="publicRead"
+              defaultChecked={board.project.publicRead}
+              className="mt-1 h-4 w-4 rounded border-input accent-brand"
+            />
             <span>
-              Public to read
-              <span className="mt-1 block text-muted">Every signed-in user can view this board. They cannot edit it unless you invite them.</span>
+              <span className="font-medium text-foreground">Public to read</span>
+              <span className="mt-0.5 block text-muted-foreground">
+                Every signed-in user can view this board. They cannot edit it unless you invite them.
+              </span>
             </span>
           </label>
           <SubmitButton>Save project</SubmitButton>
         </form>
 
-        <section className="mt-6 rounded-2xl border border-line bg-card p-4">
-          <h2 className="font-semibold">Link</h2>
-          <p className="mt-1 text-sm text-muted">People who can view the project can open this address.</p>
+        <section className="mt-6 rounded-2xl border border-border bg-background p-6 shadow-xs">
+          <h2 className="text-base font-semibold text-foreground">Link</h2>
+          <p className="mt-1 text-sm text-muted-foreground">People who can view the project can open this address.</p>
           <input readOnly value={shareUrl} className={`${fieldClass} mt-3`} />
         </section>
 
-        <section className="mt-6 rounded-2xl border border-line bg-card p-4">
-          <h2 className="font-semibold">People</h2>
-          <p className="mt-1 text-sm text-muted">Invite a FSMeet username. Read can view. Edit can change tasks.</p>
+        <section className="mt-6 rounded-2xl border border-border bg-background p-6 shadow-xs">
+          <h2 className="text-base font-semibold text-foreground">People</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Invite a FSMeet username. Read can view. Edit can change tasks.
+          </p>
           <form action={inviteMemberAction} className="mt-4 flex flex-col gap-3 sm:flex-row">
             <input type="hidden" name="projectId" value={id} />
             <input name="username" required maxLength={80} placeholder="Username" className={fieldClass} />
@@ -107,14 +123,16 @@ export default async function ProjectSettingsPage({
             />
             <SubmitButton>Invite</SubmitButton>
           </form>
-          <ul className="mt-4 divide-y divide-line">
-            {members.ok && members.value.length === 0 ? <li className="py-3 text-sm text-muted">No invites yet.</li> : null}
+          <ul className="mt-4 divide-y divide-border">
+            {members.ok && members.value.length === 0 ? (
+              <li className="py-3 text-sm text-muted-foreground">No invites yet.</li>
+            ) : null}
             {members.ok
               ? members.value.map((member) => (
                   <li key={member.userId} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div>
-                      <p className="font-medium">{member.displayName}</p>
-                      <p className="text-xs text-muted">{member.username}</p>
+                      <p className="font-medium text-foreground">{member.displayName}</p>
+                      <p className="text-xs text-muted-foreground">{member.username}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <form action={updateMemberRoleAction}>
@@ -136,9 +154,12 @@ export default async function ProjectSettingsPage({
           </ul>
         </section>
 
-        <form action={deleteProjectAction} className="mt-6 rounded-2xl border border-danger/30 bg-card p-4">
-          <h2 className="font-semibold text-danger">Delete project</h2>
-          <p className="mt-1 text-sm text-muted">Deletes the board, its tasks, and its comments.</p>
+        <form
+          action={deleteProjectAction}
+          className="mt-6 rounded-2xl border border-critical/30 bg-background p-6 shadow-xs"
+        >
+          <h2 className="text-base font-semibold text-critical">Delete project</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Deletes the board, its tasks, and its comments.</p>
           <input type="hidden" name="projectId" value={id} />
           <div className="mt-4">
             <ConfirmSubmit message="Delete this project?" className={dangerButtonClass}>
