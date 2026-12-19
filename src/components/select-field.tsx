@@ -291,7 +291,9 @@ function Chevron() {
 
 function useDismiss(open: boolean, rootRef: React.RefObject<HTMLDivElement | null>, close: () => void) {
   const closeRef = useRef(close);
-  closeRef.current = close;
+  useEffect(() => {
+    closeRef.current = close;
+  }, [close]);
   useEffect(() => {
     if (!open) return;
     function onPointer(event: PointerEvent) {
