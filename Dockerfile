@@ -1,4 +1,4 @@
-FROM node:26.13.0 AS build
+FROM node:26.15.1 AS build
 
 ARG NEXT_PUBLIC_SITE_URL=https://dev.todo.fsmeet.dffb.org
 ARG FSMEET_API_URL=https://api.dev.fsmeet.dffb.org/v1
@@ -16,7 +16,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:26.13.0
+FROM node:26.15.1
 
 ARG NEXT_PUBLIC_SITE_URL=https://dev.todo.fsmeet.dffb.org
 ARG FSMEET_API_URL=https://api.dev.fsmeet.dffb.org/v1
