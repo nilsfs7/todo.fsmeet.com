@@ -7,13 +7,24 @@ import {
   createTaskAction,
   deleteCommentAction,
   deleteTaskAction,
+  releaseTaskAction,
   updateCommentAction,
   updateTaskAction,
 } from "@/lib/actions";
-import { EFFORTS, EFFORT_LABELS, PLATFORMS, PLATFORM_LABELS, type Effort, type Platform } from "@/lib/domain";
+import {
+  EFFORTS,
+  EFFORT_LABELS,
+  isAgentId,
+  isClaimActive,
+  PLATFORMS,
+  PLATFORM_LABELS,
+  type Effort,
+  type Platform,
+} from "@/lib/domain";
 import type { DirectoryPerson } from "@/lib/directory";
 import type { TaskView } from "@/lib/types";
 import { projectHref, taskHref } from "@/lib/paths";
+import { ActorName } from "./agent-badge";
 import { CopyLinkButton } from "./copy-link-button";
 import { LocalTime } from "./local-time";
 import { dangerButtonClass, fieldClass, primaryButtonClass, quietButtonClass } from "./ui";
@@ -27,6 +38,7 @@ export function TaskDialog({
   suggestions,
   canEditTasks,
   currentUserId,
+  generatedAt,
   people,
   peopleError,
   onClose,
@@ -36,6 +48,7 @@ export function TaskDialog({
   suggestions: string[];
   canEditTasks: boolean;
   currentUserId: string;
+  generatedAt: number;
   people: DirectoryPerson[];
   peopleError: string | null;
   onClose: () => void;
@@ -68,6 +81,7 @@ export function TaskDialog({
           mode={mode}
           suggestions={suggestions}
           canEditTasks={canEditTasks}
+          generatedAt={generatedAt}
           people={people}
           peopleError={peopleError}
           onClose={onClose}
@@ -103,6 +117,7 @@ function TaskForm({
   mode,
   suggestions,
   canEditTasks,
+  generatedAt,
   people,
   peopleError,
   onClose,
@@ -111,6 +126,7 @@ function TaskForm({
   mode: Mode;
   suggestions: string[];
   canEditTasks: boolean;
+  generatedAt: number;
   people: DirectoryPerson[];
   peopleError: string | null;
   onClose: () => void;
@@ -147,6 +163,21 @@ function TaskForm({
       return;
     }
     const result = await updateTaskAction(projectId, task!.id, input);
+    setPending(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    router.refresh();
+  }
+
+  const activeClaim = Boolean(task && isClaimActive(task, generatedAt));
+
+  async function onReleaseClaim() {
+    if (!task) return;
+    setPending(true);
+    setError(null);
+    const result = await releaseTaskAction(projectId, task.id);
     setPending(false);
     if (!result.ok) {
       setError(result.error);
@@ -234,7 +265,12 @@ function TaskForm({
             { value: "", label: "Unassigned" },
             ...assigneeOptions(people, task).map((person) => ({
               value: person.id,
-              label: person.name === person.username ? person.username : `${person.name} (${person.username})`,
+              label:
+                person.isAgent || isAgentId(person.id)
+                  ? `${person.name} (Agent)`
+                  : person.name === person.username
+                    ? person.username
+                    : `${person.name} (${person.username})`,
             })),
           ]}
         />
@@ -243,30 +279,60 @@ function TaskForm({
       {mode.type === "create" ? (
         <p className="text-xs text-muted-foreground">New tasks are added to Backlog. Categories already used in this project are suggested.</p>
       ) : (
-        <dl className="grid grid-cols-2 gap-2 rounded-xl border border-border/80 bg-canvas px-3.5 py-2.5 text-xs text-muted-foreground">
-          <div>
-            <dt>Creator</dt>
-            <dd className="font-medium text-foreground">{task?.creatorName}</dd>
-          </div>
-          <div>
-            <dt>Created</dt>
-            <dd className="font-medium text-foreground">
-              <LocalTime iso={task?.createdAt ?? null} />
-            </dd>
-          </div>
-          <div>
-            <dt>Started</dt>
-            <dd className="font-medium text-foreground">
-              <LocalTime iso={task?.startedAt ?? null} />
-            </dd>
-          </div>
-          <div>
-            <dt>Finished</dt>
-            <dd className="font-medium text-foreground">
-              <LocalTime iso={task?.completedAt ?? null} />
-            </dd>
-          </div>
-        </dl>
+        <>
+          {activeClaim && task?.claimedBy && task.claimedByName ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/80 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+              <div>
+                <p className="font-medium">
+                  Claimed by <ActorName id={task.claimedBy} name={task.claimedByName} />
+                </p>
+                <p className="mt-0.5 text-amber-900/80">
+                  Lease expires <LocalTime iso={task.claimExpiresAt} />
+                </p>
+              </div>
+              {canEditTasks ? (
+                <button
+                  type="button"
+                  className={quietButtonClass}
+                  onClick={onReleaseClaim}
+                  disabled={pending}
+                >
+                  Release claim
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          <dl className="grid grid-cols-2 gap-2 rounded-xl border border-border/80 bg-canvas px-3.5 py-2.5 text-xs text-muted-foreground">
+            <div>
+              <dt>Creator</dt>
+              <dd className="font-medium text-foreground">
+                {task ? <ActorName id={task.creatorId} name={task.creatorName} /> : null}
+              </dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd className="font-medium text-foreground">
+                <LocalTime iso={task?.createdAt ?? null} />
+              </dd>
+            </div>
+            <div>
+              <dt>Started</dt>
+              <dd className="font-medium text-foreground">
+                <LocalTime iso={task?.startedAt ?? null} />
+              </dd>
+            </div>
+            <div>
+              <dt>Finished</dt>
+              <dd className="font-medium text-foreground">
+                <LocalTime iso={task?.completedAt ?? null} />
+              </dd>
+            </div>
+            <div>
+              <dt>Version</dt>
+              <dd className="font-mono font-medium text-foreground">v{task?.version ?? 1}</dd>
+            </div>
+          </dl>
+        </>
       )}
       {locked ? null : (
         <div className="flex items-center justify-between gap-3 pt-1">
@@ -289,10 +355,15 @@ function TaskForm({
 function assigneeOptions(
   people: DirectoryPerson[],
   task: TaskView | null,
-): Array<Pick<DirectoryPerson, "id" | "username" | "name">> {
+): Array<Pick<DirectoryPerson, "id" | "username" | "name" | "isAgent">> {
   if (!task?.assigneeId || people.some((person) => person.id === task.assigneeId)) return people;
   return [
-    { id: task.assigneeId, username: task.assigneeId, name: task.assigneeName || task.assigneeId },
+    {
+      id: task.assigneeId,
+      username: task.assigneeId,
+      name: task.assigneeName || task.assigneeId,
+      isAgent: isAgentId(task.assigneeId),
+    },
     ...people,
   ];
 }
@@ -334,7 +405,7 @@ function Comments({
         {task.comments.map((comment) => (
           <li key={comment.id} className="rounded-xl border border-border bg-canvas/60 px-3.5 py-2.5">
             <div className="mb-1 flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">{comment.authorName}</span>
+              <ActorName id={comment.authorId} name={comment.authorName} className="font-medium text-foreground" />
               <span>
                 <LocalTime iso={comment.createdAt} />
                 {comment.updatedAt ? " · edited" : ""}

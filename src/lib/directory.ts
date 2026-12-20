@@ -1,4 +1,4 @@
-import { LIMITS } from "./domain";
+import { checkUsername, isReservedUsername, LIMITS } from "./domain";
 import { getFsmeetApiBase } from "./site";
 
 export type DirectoryPerson = {
@@ -6,6 +6,7 @@ export type DirectoryPerson = {
   username: string;
   name: string;
   picture: string | null;
+  isAgent?: boolean;
 };
 
 export function personLabel(user: {
@@ -47,8 +48,10 @@ export async function listDirectoryUsers(): Promise<
 export async function lookupDirectoryUser(
   username: string,
 ): Promise<{ ok: true; person: DirectoryPerson } | { ok: false; error: string }> {
-  const name = username.trim();
-  if (!name || name.length > LIMITS.username) return { ok: false, error: "Choose a person." };
+  if (!username.trim()) return { ok: false, error: "Choose a person." };
+  const checked = checkUsername(username);
+  if (!checked.ok) return checked;
+  const name = checked.username;
   try {
     const response = await fetch(`${getFsmeetApiBase()}/users/${encodeURIComponent(name)}`, {
       cache: "no-store",
@@ -70,7 +73,7 @@ function parsePerson(value: unknown): DirectoryPerson | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   const username = text(record.username);
-  if (!username || username.length > LIMITS.username) return null;
+  if (!username || username.length > LIMITS.username || isReservedUsername(username.toLowerCase())) return null;
   return {
     id: username,
     username,

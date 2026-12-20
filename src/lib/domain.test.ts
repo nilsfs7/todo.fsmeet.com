@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  checkUsername,
+  isReservedUsername,
+  canCreateProject,
+  canDeleteTask,
+  canManageProjectAs,
+  isAgentId,
+  isClaimActive,
+  isValidUsername,
   applyColumnOrder,
   categorySuggestions,
   filtersAreActive,
@@ -140,4 +148,57 @@ test("access is owner, invite, public read, or none", () => {
   assert.equal(resolveRole({ userId: "b", ownerId: "a", memberRole: "edit", publicRead: false }), "edit");
   assert.equal(resolveRole({ userId: "c", ownerId: "a", memberRole: null, publicRead: true }), "read");
   assert.equal(resolveRole({ userId: "d", ownerId: "a", memberRole: null, publicRead: false }), null);
+});
+
+test("isValidUsername follows the FSMeet backend pattern", () => {
+  for (const ok of ["nils", "nils_fs7", "a.b", "agenta", "x1", "_a"]) assert.equal(isValidUsername(ok), true, ok);
+  for (const bad of ["", "123", "_.", "Nils", "nils-fs", "nils fs", "agent:1", "ä"]) assert.equal(isValidUsername(bad), false, bad);
+  assert.equal(isValidUsername("a".repeat(81)), false);
+});
+
+test("isReservedUsername blocks only the agent_ prefix", () => {
+  assert.equal(isReservedUsername("agent_123"), true);
+  assert.equal(isReservedUsername("agent_"), true);
+  assert.equal(isReservedUsername("agenta"), false);
+  assert.equal(isReservedUsername("agent"), false);
+  assert.equal(isReservedUsername("my_agent_1"), false);
+});
+
+test("checkUsername normalizes and explains failures", () => {
+  assert.deepEqual(checkUsername("  Nils_FS7 "), { ok: true, username: "nils_fs7" });
+  assert.equal(checkUsername("   ").ok, false);
+  assert.equal(checkUsername("nils-fs").ok, false);
+  assert.equal(checkUsername("Agent_abc").ok, false);
+  assert.equal(checkUsername("agenta").ok, true);
+});
+
+test("agent permission rules prevent owner, delete, and public-read bypass", () => {
+  const agentId = "agent_1234567890abcdef";
+  assert.equal(isAgentId(agentId), true);
+  assert.equal(isAgentId("agenta"), false);
+
+  assert.equal(resolveRole({ userId: agentId, ownerId: agentId, memberRole: null, publicRead: true }), null);
+  assert.equal(resolveRole({ userId: agentId, ownerId: "ada", memberRole: "edit", publicRead: false }), "edit");
+  assert.equal(resolveRole({ userId: agentId, ownerId: "ada", memberRole: "read", publicRead: true }), "read");
+  assert.equal(resolveRole({ userId: agentId, ownerId: "ada", memberRole: null, publicRead: true }), null);
+
+  assert.equal(canDeleteTask("edit", "ada"), true);
+  assert.equal(canDeleteTask("edit", agentId), false);
+  assert.equal(canManageProjectAs("owner", "ada"), true);
+  assert.equal(canManageProjectAs("owner", agentId), false);
+  assert.equal(canCreateProject("ada"), true);
+  assert.equal(canCreateProject(agentId), false);
+});
+
+test("isClaimActive checks expiry against current timestamp", () => {
+  const now = Date.parse("2026-12-20T18:00:00.000Z");
+  assert.equal(
+    isClaimActive({ claimedBy: "agent_1", claimExpiresAt: "2026-12-20T18:30:00.000Z" }, now),
+    true,
+  );
+  assert.equal(
+    isClaimActive({ claimedBy: "agent_1", claimExpiresAt: "2026-12-20T18:00:00.000Z" }, now),
+    false,
+  );
+  assert.equal(isClaimActive({ claimedBy: null, claimExpiresAt: "2026-12-20T18:30:00.000Z" }, now), false);
 });

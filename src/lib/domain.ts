@@ -89,6 +89,7 @@ export function resolveRole(input: {
   memberRole: "read" | "edit" | null;
   publicRead: boolean;
 }): Role | null {
+  if (isAgentId(input.userId)) return input.memberRole;
   if (input.userId === input.ownerId) return "owner";
   if (input.memberRole) return input.memberRole;
   if (input.publicRead) return "read";
@@ -109,6 +110,18 @@ export function canManageProject(role: Role | null): boolean {
 
 export function canComment(role: Role | null): boolean {
   return role !== null;
+}
+
+export function canDeleteTask(role: Role | null, userId: string): boolean {
+  return canEditTasks(role) && !isAgentId(userId);
+}
+
+export function canManageProjectAs(role: Role | null, userId: string): boolean {
+  return canManageProject(role) && !isAgentId(userId);
+}
+
+export function canCreateProject(userId: string): boolean {
+  return !isAgentId(userId);
 }
 
 export function timestampsAfterMove(
@@ -289,4 +302,50 @@ export function filtersAreActive(filter: TaskFilter): boolean {
       filter.platform ||
       (filter.youngerThanDays && filter.youngerThanDays > 0),
   );
+}
+
+export const AGENT_PREFIX = "agent_";
+
+/** Trims and lowercases a username typed by a person. */
+export function normalizeUsername(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+/** Same rules as the FSMeet backend: lowercase letters, digits, "_" and ".", at least one letter. */
+export function isValidUsername(value: string): boolean {
+  return value.length <= LIMITS.username && /[a-z]/.test(value) && /^[a-z0-9_.]+$/.test(value);
+}
+
+/** Usernames starting with "agent_" are reserved and can never belong to a person. */
+export function isReservedUsername(value: string): boolean {
+  return value.startsWith(AGENT_PREFIX);
+}
+
+export type UsernameCheck = { ok: true; username: string } | { ok: false; error: string };
+
+export function checkUsername(value: string): UsernameCheck {
+  const username = normalizeUsername(value);
+  if (!username) return { ok: false, error: "Enter a FSMeet username." };
+  if (!isValidUsername(username)) {
+    return { ok: false, error: "Usernames may only contain a-z, 0-9, _ and . and need at least one letter." };
+  }
+  if (isReservedUsername(username)) return { ok: false, error: "Usernames starting with agent_ are reserved." };
+  return { ok: true, username };
+}
+
+export const DEFAULT_CLAIM_LEASE_MINUTES = 30;
+export const MIN_CLAIM_LEASE_MINUTES = 1;
+export const MAX_CLAIM_LEASE_MINUTES = 480;
+
+export function isAgentId(userId: string): boolean {
+  return userId.startsWith(AGENT_PREFIX);
+}
+
+export function isClaimActive(
+  claim: { claimedBy: string | null; claimExpiresAt: string | null },
+  nowMs: number,
+): boolean {
+  if (!claim.claimedBy || !claim.claimExpiresAt) return false;
+  const expiresAt = Date.parse(claim.claimExpiresAt);
+  return Number.isFinite(expiresAt) && expiresAt > nowMs;
 }

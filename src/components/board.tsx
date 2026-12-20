@@ -23,6 +23,7 @@ import {
   categorySuggestions,
   columnDropId,
   filtersAreActive,
+  isClaimActive,
   orderFromTasks,
   PLATFORMS,
   PLATFORM_LABELS,
@@ -35,6 +36,7 @@ import type { Role } from "@/lib/domain";
 import type { TaskView } from "@/lib/types";
 import type { DirectoryPerson } from "@/lib/directory";
 import { projectHref, taskHref, taskIdFromPath } from "@/lib/paths";
+import { ActorName } from "./agent-badge";
 import { TaskDialog, effortLabel, platformLabel } from "./task-dialog";
 import { fieldClass, primaryButtonClass } from "./ui";
 import { SelectField, type MenuOption } from "./select-field";
@@ -229,6 +231,7 @@ export function Board({
               canDrag={canDrag}
               canEdit={canEdit}
               projectId={projectId}
+              generatedAt={generatedAt}
               onCreate={() => setCreating(true)}
             />
           ))}
@@ -236,7 +239,7 @@ export function Board({
         <DragOverlay>
           {activeTask ? (
             <article className="rounded-xl border border-border bg-background px-3.5 py-3 shadow-lg">
-              <CardBody task={activeTask} />
+              <CardBody task={activeTask} generatedAt={generatedAt} />
             </article>
           ) : null}
         </DragOverlay>
@@ -248,6 +251,7 @@ export function Board({
         suggestions={suggestions}
         canEditTasks={canEdit}
         currentUserId={currentUserId}
+        generatedAt={generatedAt}
         people={people}
         peopleError={peopleError}
         onClose={closeDialog}
@@ -281,6 +285,7 @@ function Column({
   canDrag,
   canEdit,
   projectId,
+  generatedAt,
   onCreate,
 }: {
   column: ColumnId;
@@ -288,6 +293,7 @@ function Column({
   canDrag: boolean;
   canEdit: boolean;
   projectId: string;
+  generatedAt: number;
   onCreate: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: columnDropId(column) });
@@ -309,7 +315,7 @@ function Column({
         <div ref={setNodeRef} className="flex min-h-48 flex-col gap-2">
           {tasks.length === 0 ? <p className="px-1 text-sm text-muted-foreground">No tasks</p> : null}
           {tasks.map((task) => (
-            <TaskCard key={task.id} task={task} canDrag={canDrag} href={taskHref(projectId, task.id)} />
+            <TaskCard key={task.id} task={task} canDrag={canDrag} href={taskHref(projectId, task.id)} generatedAt={generatedAt} />
           ))}
         </div>
       </SortableContext>
@@ -317,7 +323,17 @@ function Column({
   );
 }
 
-function TaskCard({ task, canDrag, href }: { task: TaskView; canDrag: boolean; href: string }) {
+function TaskCard({
+  task,
+  canDrag,
+  href,
+  generatedAt,
+}: {
+  task: TaskView;
+  canDrag: boolean;
+  href: string;
+  generatedAt: number;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     disabled: !canDrag,
@@ -346,16 +362,17 @@ function TaskCard({ task, canDrag, href }: { task: TaskView; canDrag: boolean; h
           </button>
         ) : null}
         <Link href={href} className="min-w-0 flex-1 text-left">
-          <CardBody task={task} />
+          <CardBody task={task} generatedAt={generatedAt} />
         </Link>
       </div>
     </article>
   );
 }
 
-function CardBody({ task }: { task: TaskView }) {
+function CardBody({ task, generatedAt }: { task: TaskView; generatedAt: number }) {
   const effort = effortLabel(task.effort);
   const platform = platformLabel(task.platform);
+  const claimed = isClaimActive(task, generatedAt);
   return (
     <>
       <h3 className="font-medium leading-snug text-foreground">{task.title}</h3>
@@ -363,8 +380,17 @@ function CardBody({ task }: { task: TaskView }) {
         {platform ? <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">{platform}</span> : null}
         {task.category ? <span className="rounded-full border border-border bg-background px-2 py-0.5 text-muted-foreground">{task.category}</span> : null}
         {effort ? <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand-strong">{effort}</span> : null}
-        {task.assigneeName ? <span className="text-foreground">Assigned to {task.assigneeName}</span> : null}
-        <span className="text-muted-foreground">{task.creatorName}</span>
+        {claimed && task.claimedBy && task.claimedByName ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2 py-0.5 font-medium text-amber-900">
+            Claimed by <ActorName id={task.claimedBy} name={task.claimedByName} />
+          </span>
+        ) : null}
+        {task.assigneeId && task.assigneeName ? (
+          <span className="inline-flex items-center gap-1 text-foreground">
+            Assigned to <ActorName id={task.assigneeId} name={task.assigneeName} />
+          </span>
+        ) : null}
+        <ActorName id={task.creatorId} name={task.creatorName} className="text-muted-foreground" />
         {task.comments.length > 0 ? (
           <span className="text-muted-foreground">
             {task.comments.length} {task.comments.length === 1 ? "comment" : "comments"}

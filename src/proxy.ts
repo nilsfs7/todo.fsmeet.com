@@ -6,7 +6,15 @@ import { publicOrigin } from "./lib/site";
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const returnTo = `${pathname}${request.nextUrl.search}`;
-  if (pathname.startsWith("/api/auth") || pathname === "/login") {
+  if (
+    pathname === "/api" ||
+    pathname === "/api/openapi.json" ||
+    pathname.startsWith("/api/swagger-ui/") ||
+    pathname.startsWith("/api/auth") ||
+    pathname === "/api/v1" ||
+    pathname.startsWith("/api/v1/") ||
+    pathname === "/login"
+  ) {
     return NextResponse.next();
   }
 

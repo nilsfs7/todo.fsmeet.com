@@ -18,6 +18,7 @@ export type TaskView = {
   category: string | null;
   column: ColumnId;
   position: number;
+  version: number;
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
@@ -25,6 +26,9 @@ export type TaskView = {
   creatorName: string;
   assigneeId: string | null;
   assigneeName: string | null;
+  claimedBy: string | null;
+  claimedByName: string | null;
+  claimExpiresAt: string | null;
   comments: CommentView[];
 };
 
@@ -56,6 +60,54 @@ export type MemberView = {
   role: "read" | "edit";
 };
 
+export type AgentView = {
+  id: string;
+  name: string;
+  ownerId: string;
+  role: "read" | "edit";
+  createdAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+};
+
+export type OwnedAgentSummary = {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+};
+
+export type AuthenticatedAgent = {
+  id: string;
+  name: string;
+  ownerId: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+};
+
+export type ActivityAction =
+  | "task.created"
+  | "task.updated"
+  | "task.moved"
+  | "task.deleted"
+  | "task.claimed"
+  | "task.released"
+  | "comment.created"
+  | "comment.updated"
+  | "comment.deleted";
+
+export type ActivityView = {
+  id: string;
+  projectId: string;
+  taskId: string | null;
+  actorId: string;
+  actorName: string;
+  actorIsAgent: boolean;
+  action: ActivityAction;
+  details: Record<string, unknown> | null;
+  createdAt: string;
+};
+
 export type TaskInput = {
   title: string;
   description?: string | null;
@@ -63,6 +115,16 @@ export type TaskInput = {
   platform?: string | null;
   category?: string | null;
   assignee?: AssigneeInput | null;
+};
+
+export type TaskPatchInput = {
+  title?: string;
+  description?: string | null;
+  effort?: string | null;
+  platform?: string | null;
+  category?: string | null;
+  assignee?: AssigneeInput | null;
+  assigneeId?: string | null;
 };
 
 export type CommentInput = {
