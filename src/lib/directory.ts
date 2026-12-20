@@ -1,4 +1,4 @@
-import { checkUsername, LIMITS } from "./domain";
+import { checkUsername, isReservedUsername, LIMITS } from "./domain";
 import { getFsmeetApiBase } from "./site";
 
 export type DirectoryPerson = {
@@ -6,6 +6,7 @@ export type DirectoryPerson = {
   username: string;
   name: string;
   picture: string | null;
+  isAgent?: boolean;
 };
 
 export function personLabel(user: {
@@ -72,7 +73,7 @@ function parsePerson(value: unknown): DirectoryPerson | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   const username = text(record.username);
-  if (!username || username.length > LIMITS.username) return null;
+  if (!username || username.length > LIMITS.username || isReservedUsername(username.toLowerCase())) return null;
   return {
     id: username,
     username,

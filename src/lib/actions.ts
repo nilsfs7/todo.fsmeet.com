@@ -4,27 +4,39 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   addComment,
+  addExistingAgentToProject,
+  createAgent,
   createProject,
   createTask,
   deleteComment,
   deleteProject,
   deleteTask,
   inviteMember,
+  listAssignableAgents,
+  regenerateAgentToken,
+  releaseTask,
+  removeAgentFromProject,
   removeMember,
+  revokeAgent,
   saveTaskOrder,
   updateComment,
   updateMemberRole,
   updateProject,
+  updateProjectAgentRole,
   updateTask,
 } from "./data";
 import { lookupDirectoryUser } from "./directory";
 import { getDb } from "./db";
-import type { ColumnId } from "./domain";
+import { isAgentId, type ColumnId } from "./domain";
 import { readSession } from "./session";
-import type { TaskInput } from "./types";
+import type { AgentView, TaskInput } from "./types";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 export type CreateTaskResult = { ok: true; id: string } | { ok: false; error: string };
+export type CreateAgentResult =
+  | { ok: true; agent: AgentView; token: string }
+  | { ok: false; error: string };
+export type RegenerateTokenResult = { ok: true; token: string } | { ok: false; error: string };
 
 async function userId(): Promise<string> {
   const session = await readSession();
@@ -115,6 +127,87 @@ export async function removeMemberAction(formData: FormData): Promise<void> {
   redirect(target);
 }
 
+// ---------------------------------------------------------------------------
+// Agent actions
+// ---------------------------------------------------------------------------
+
+export async function createAgentAction(
+  projectId: string,
+  input: { name: string; role: string },
+): Promise<CreateAgentResult> {
+  const actor = await userId();
+  const result = await createAgent(getDb(), projectId, actor, input);
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath(`/projects/${projectId}/settings`);
+  revalidatePath(`/projects/${projectId}`);
+  return { ok: true, agent: result.value.agent, token: result.value.token };
+}
+
+export async function addExistingAgentAction(
+  projectId: string,
+  agentId: string,
+  role: string,
+): Promise<ActionResult> {
+  const actor = await userId();
+  const result = await addExistingAgentToProject(getDb(), projectId, actor, agentId, role);
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath(`/projects/${projectId}/settings`);
+  revalidatePath(`/projects/${projectId}`);
+  return { ok: true };
+}
+
+export async function updateAgentRoleAction(
+  projectId: string,
+  agentId: string,
+  role: string,
+): Promise<ActionResult> {
+  const actor = await userId();
+  const result = await updateProjectAgentRole(getDb(), projectId, actor, agentId, role);
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath(`/projects/${projectId}/settings`);
+  revalidatePath(`/projects/${projectId}`);
+  return { ok: true };
+}
+
+export async function removeAgentFromProjectAction(
+  projectId: string,
+  agentId: string,
+): Promise<ActionResult> {
+  const actor = await userId();
+  const result = await removeAgentFromProject(getDb(), projectId, actor, agentId);
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath(`/projects/${projectId}/settings`);
+  revalidatePath(`/projects/${projectId}`);
+  return { ok: true };
+}
+
+export async function regenerateAgentTokenAction(
+  projectId: string,
+  agentId: string,
+): Promise<RegenerateTokenResult> {
+  const actor = await userId();
+  const result = await regenerateAgentToken(getDb(), projectId, actor, agentId);
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath(`/projects/${projectId}/settings`);
+  return { ok: true, token: result.value.token };
+}
+
+export async function revokeAgentAction(
+  projectId: string,
+  agentId: string,
+): Promise<ActionResult> {
+  const actor = await userId();
+  const result = await revokeAgent(getDb(), projectId, actor, agentId);
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath(`/projects/${projectId}/settings`);
+  revalidatePath(`/projects/${projectId}`);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Task & comment actions
+// ---------------------------------------------------------------------------
+
 type TaskDraft = {
   title: string;
   description?: string | null;
@@ -124,7 +217,11 @@ type TaskDraft = {
   assigneeId?: string | null;
 };
 
-async function taskInput(draft: TaskDraft): Promise<{ ok: true; input: TaskInput } | { ok: false; error: string }> {
+async function taskInput(
+  projectId: string,
+  actorId: string,
+  draft: TaskDraft,
+): Promise<{ ok: true; input: TaskInput } | { ok: false; error: string }> {
   const assigneeId = (draft.assigneeId ?? "").trim();
   const base = {
     title: draft.title,
@@ -134,6 +231,23 @@ async function taskInput(draft: TaskDraft): Promise<{ ok: true; input: TaskInput
     category: draft.category,
   };
   if (!assigneeId) return { ok: true, input: { ...base, assignee: null } };
+  if (isAgentId(assigneeId)) {
+    const agents = await listAssignableAgents(getDb(), projectId, actorId);
+    const agent = agents.find((a) => a.id === assigneeId);
+    if (!agent) return { ok: false, error: "That agent is not active on this project." };
+    return {
+      ok: true,
+      input: {
+        ...base,
+        assignee: {
+          id: agent.id,
+          username: agent.username,
+          displayName: agent.name,
+          picture: null,
+        },
+      },
+    };
+  }
   const found = await lookupDirectoryUser(assigneeId);
   if (!found.ok) return found;
   return {
@@ -152,10 +266,10 @@ async function taskInput(draft: TaskDraft): Promise<{ ok: true; input: TaskInput
 
 export async function createTaskAction(projectId: string, draft: TaskDraft): Promise<CreateTaskResult> {
   const actor = await userId();
-  const input = await taskInput(draft);
+  const input = await taskInput(projectId, actor, draft);
   if (!input.ok) return input;
   const result = await createTask(getDb(), projectId, actor, input.input);
-  if (!result.ok) return result;
+  if (!result.ok) return { ok: false, error: result.error };
   done(`/projects/${projectId}`);
   return { ok: true, id: result.value };
 }
@@ -166,17 +280,24 @@ export async function updateTaskAction(
   draft: TaskDraft,
 ): Promise<ActionResult> {
   const actor = await userId();
-  const input = await taskInput(draft);
+  const input = await taskInput(projectId, actor, draft);
   if (!input.ok) return input;
   const result = await updateTask(getDb(), projectId, actor, taskId, input.input);
-  if (!result.ok) return result;
+  if (!result.ok) return { ok: false, error: result.error };
   return done(`/projects/${projectId}`);
 }
 
 export async function deleteTaskAction(projectId: string, taskId: string): Promise<ActionResult> {
   const actor = await userId();
   const result = await deleteTask(getDb(), projectId, actor, taskId);
-  if (!result.ok) return result;
+  if (!result.ok) return { ok: false, error: result.error };
+  return done(`/projects/${projectId}`);
+}
+
+export async function releaseTaskAction(projectId: string, taskId: string): Promise<ActionResult> {
+  const actor = await userId();
+  const result = await releaseTask(getDb(), projectId, actor, taskId);
+  if (!result.ok) return { ok: false, error: result.error };
   return done(`/projects/${projectId}`);
 }
 
@@ -186,7 +307,7 @@ export async function saveTaskOrderAction(
 ): Promise<ActionResult> {
   const actor = await userId();
   const result = await saveTaskOrder(getDb(), projectId, actor, order);
-  if (!result.ok) return result;
+  if (!result.ok) return { ok: false, error: result.error };
   return done(`/projects/${projectId}`);
 }
 
@@ -197,7 +318,7 @@ export async function addCommentAction(
 ): Promise<ActionResult> {
   const actor = await userId();
   const result = await addComment(getDb(), projectId, actor, taskId, body);
-  if (!result.ok) return result;
+  if (!result.ok) return { ok: false, error: result.error };
   return done(`/projects/${projectId}`);
 }
 
@@ -208,13 +329,13 @@ export async function updateCommentAction(
 ): Promise<ActionResult> {
   const actor = await userId();
   const result = await updateComment(getDb(), projectId, actor, commentId, body);
-  if (!result.ok) return result;
+  if (!result.ok) return { ok: false, error: result.error };
   return done(`/projects/${projectId}`);
 }
 
 export async function deleteCommentAction(projectId: string, commentId: string): Promise<ActionResult> {
   const actor = await userId();
   const result = await deleteComment(getDb(), projectId, actor, commentId);
-  if (!result.ok) return result;
+  if (!result.ok) return { ok: false, error: result.error };
   return done(`/projects/${projectId}`);
 }

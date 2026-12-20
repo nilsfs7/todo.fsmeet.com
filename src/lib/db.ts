@@ -55,9 +55,13 @@ const SCHEMA = [
     started_at VARCHAR(40) NULL,
     completed_at VARCHAR(40) NULL,
     assignee_id VARCHAR(80) NULL,
+    version INT NOT NULL DEFAULT 1,
+    claimed_by VARCHAR(80) NULL,
+    claim_expires_at VARCHAR(40) NULL,
     CONSTRAINT fk_tasks_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
     CONSTRAINT fk_tasks_creator FOREIGN KEY (creator_id) REFERENCES users (id),
     CONSTRAINT fk_tasks_assignee FOREIGN KEY (assignee_id) REFERENCES users (id),
+    CONSTRAINT fk_tasks_claimed_by FOREIGN KEY (claimed_by) REFERENCES users (id) ON DELETE SET NULL,
     CONSTRAINT chk_task_effort CHECK (effort IS NULL OR effort IN ('xs', 's', 'm', 'l', 'xl')),
     CONSTRAINT chk_task_platform CHECK (platform IS NULL OR platform IN ('web', 'mobile')),
     CONSTRAINT chk_task_column CHECK (column_name IN ('backlog', 'in_progress', 'done'))
@@ -74,7 +78,34 @@ const SCHEMA = [
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   "CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks (project_id, column_name, position)",
   "CREATE INDEX IF NOT EXISTS idx_comments_task ON comments (task_id, created_at)",
+  `CREATE TABLE IF NOT EXISTS agents (
+    id VARCHAR(80) NOT NULL PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    owner_id VARCHAR(80) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    created_at VARCHAR(40) NOT NULL,
+    last_used_at VARCHAR(40) NULL,
+    revoked_at VARCHAR(40) NULL,
+    CONSTRAINT fk_agents_owner FOREIGN KEY (owner_id) REFERENCES users (id),
+    CONSTRAINT fk_agents_user FOREIGN KEY (id) REFERENCES users (id),
+    CONSTRAINT uq_agents_token_hash UNIQUE (token_hash)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS task_activity (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    project_id VARCHAR(36) NOT NULL,
+    task_id VARCHAR(36) NULL,
+    actor_id VARCHAR(80) NOT NULL,
+    action VARCHAR(40) NOT NULL,
+    details TEXT NULL,
+    created_at VARCHAR(40) NOT NULL,
+    CONSTRAINT fk_activity_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+    CONSTRAINT fk_activity_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE SET NULL,
+    CONSTRAINT fk_activity_actor FOREIGN KEY (actor_id) REFERENCES users (id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   "CREATE INDEX IF NOT EXISTS idx_projects_owner ON projects (owner_id)",
+  "CREATE INDEX IF NOT EXISTS idx_agents_owner ON agents (owner_id)",
+  "CREATE INDEX IF NOT EXISTS idx_activity_project ON task_activity (project_id, created_at)",
+  "CREATE INDEX IF NOT EXISTS idx_activity_task ON task_activity (task_id, created_at)",
 ];
 
 type ConnectionConfig = {
@@ -114,6 +145,9 @@ async function ensureSchema(pool: Pool): Promise<void> {
     await pool.query(statement);
   }
   await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS platform VARCHAR(8) NULL");
+  await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1");
+  await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS claimed_by VARCHAR(80) NULL");
+  await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS claim_expires_at VARCHAR(40) NULL");
 }
 
 function createSql(pool: Pool, ready: Promise<void>, cleanup?: () => Promise<void>): Sql {

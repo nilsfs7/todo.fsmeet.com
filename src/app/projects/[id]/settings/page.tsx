@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { AgentsSettings } from "@/components/agents-settings";
 import { AppHeader } from "@/components/app-header";
 import { RoleSelect } from "@/components/role-select";
 import { SelectField } from "@/components/select-field";
@@ -13,7 +14,7 @@ import {
   updateMemberRoleAction,
   updateProjectAction,
 } from "@/lib/actions";
-import { getBoard, listMembers } from "@/lib/data";
+import { getBoard, listMembers, listOwnerAgentsNotInProject, listProjectAgents } from "@/lib/data";
 import { getDb } from "@/lib/db";
 import { readSession } from "@/lib/session";
 import { getSiteUrl } from "@/lib/site";
@@ -39,10 +40,15 @@ export default async function ProjectSettingsPage({
   if (!session) redirect("/login");
   const { id } = await params;
   const { error } = await searchParams;
-  const board = await getBoard(getDb(), id, session.sub);
+  const db = getDb();
+  const board = await getBoard(db, id, session.sub);
   if (!board) notFound();
   if (board.role !== "owner") redirect(`/projects/${id}`);
-  const members = await listMembers(getDb(), id, session.sub);
+  const [members, agents, availableAgents] = await Promise.all([
+    listMembers(db, id, session.sub),
+    listProjectAgents(db, id, session.sub),
+    listOwnerAgentsNotInProject(db, id, session.sub),
+  ]);
   const shareUrl = `${await requestOrigin()}/projects/${id}`;
 
   return (
@@ -153,6 +159,12 @@ export default async function ProjectSettingsPage({
               : null}
           </ul>
         </section>
+
+        <AgentsSettings
+          projectId={id}
+          agents={agents.ok ? agents.value : []}
+          availableAgents={availableAgents.ok ? availableAgents.value : []}
+        />
 
         <form
           action={deleteProjectAction}

@@ -89,6 +89,7 @@ export function resolveRole(input: {
   memberRole: "read" | "edit" | null;
   publicRead: boolean;
 }): Role | null {
+  if (isAgentId(input.userId)) return input.memberRole;
   if (input.userId === input.ownerId) return "owner";
   if (input.memberRole) return input.memberRole;
   if (input.publicRead) return "read";
@@ -109,6 +110,18 @@ export function canManageProject(role: Role | null): boolean {
 
 export function canComment(role: Role | null): boolean {
   return role !== null;
+}
+
+export function canDeleteTask(role: Role | null, userId: string): boolean {
+  return canEditTasks(role) && !isAgentId(userId);
+}
+
+export function canManageProjectAs(role: Role | null, userId: string): boolean {
+  return canManageProject(role) && !isAgentId(userId);
+}
+
+export function canCreateProject(userId: string): boolean {
+  return !isAgentId(userId);
 }
 
 export function timestampsAfterMove(
@@ -318,4 +331,21 @@ export function checkUsername(value: string): UsernameCheck {
   }
   if (isReservedUsername(username)) return { ok: false, error: "Usernames starting with agent_ are reserved." };
   return { ok: true, username };
+}
+
+export const DEFAULT_CLAIM_LEASE_MINUTES = 30;
+export const MIN_CLAIM_LEASE_MINUTES = 1;
+export const MAX_CLAIM_LEASE_MINUTES = 480;
+
+export function isAgentId(userId: string): boolean {
+  return userId.startsWith(AGENT_PREFIX);
+}
+
+export function isClaimActive(
+  claim: { claimedBy: string | null; claimExpiresAt: string | null },
+  nowMs: number,
+): boolean {
+  if (!claim.claimedBy || !claim.claimExpiresAt) return false;
+  const expiresAt = Date.parse(claim.claimExpiresAt);
+  return Number.isFinite(expiresAt) && expiresAt > nowMs;
 }
