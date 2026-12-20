@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Sql, SqlValue } from "./db";
 import {
+  checkUsername,
   applyColumnOrder,
   canComment,
   canEditTasks,
@@ -133,8 +134,9 @@ export async function upsertUser(
 }
 
 async function ensureUser(db: Sql, username: string): Promise<Result<UserRow>> {
-  const name = cleanText(username, LIMITS.username);
-  if (!name) return fail("Enter a FSMeet username.");
+  const checked = checkUsername(username);
+  if (!checked.ok) return fail(checked.error);
+  const name = checked.username;
   const existing = await db.get<UserRow>("SELECT * FROM users WHERE id = ? OR username = ?", [name, name]);
   if (existing) return ok(existing);
   await upsertUser(db, { id: name, username: name, displayName: null });

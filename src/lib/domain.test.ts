@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  checkUsername,
+  isReservedUsername,
+  isValidUsername,
   applyColumnOrder,
   categorySuggestions,
   filtersAreActive,
@@ -140,4 +143,26 @@ test("access is owner, invite, public read, or none", () => {
   assert.equal(resolveRole({ userId: "b", ownerId: "a", memberRole: "edit", publicRead: false }), "edit");
   assert.equal(resolveRole({ userId: "c", ownerId: "a", memberRole: null, publicRead: true }), "read");
   assert.equal(resolveRole({ userId: "d", ownerId: "a", memberRole: null, publicRead: false }), null);
+});
+
+test("isValidUsername follows the FSMeet backend pattern", () => {
+  for (const ok of ["nils", "nils_fs7", "a.b", "agenta", "x1", "_a"]) assert.equal(isValidUsername(ok), true, ok);
+  for (const bad of ["", "123", "_.", "Nils", "nils-fs", "nils fs", "agent:1", "ä"]) assert.equal(isValidUsername(bad), false, bad);
+  assert.equal(isValidUsername("a".repeat(81)), false);
+});
+
+test("isReservedUsername blocks only the agent_ prefix", () => {
+  assert.equal(isReservedUsername("agent_123"), true);
+  assert.equal(isReservedUsername("agent_"), true);
+  assert.equal(isReservedUsername("agenta"), false);
+  assert.equal(isReservedUsername("agent"), false);
+  assert.equal(isReservedUsername("my_agent_1"), false);
+});
+
+test("checkUsername normalizes and explains failures", () => {
+  assert.deepEqual(checkUsername("  Nils_FS7 "), { ok: true, username: "nils_fs7" });
+  assert.equal(checkUsername("   ").ok, false);
+  assert.equal(checkUsername("nils-fs").ok, false);
+  assert.equal(checkUsername("Agent_abc").ok, false);
+  assert.equal(checkUsername("agenta").ok, true);
 });

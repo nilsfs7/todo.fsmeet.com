@@ -1,4 +1,4 @@
-import { LIMITS } from "./domain";
+import { checkUsername, LIMITS } from "./domain";
 import { getFsmeetApiBase } from "./site";
 
 export type DirectoryPerson = {
@@ -47,8 +47,10 @@ export async function listDirectoryUsers(): Promise<
 export async function lookupDirectoryUser(
   username: string,
 ): Promise<{ ok: true; person: DirectoryPerson } | { ok: false; error: string }> {
-  const name = username.trim();
-  if (!name || name.length > LIMITS.username) return { ok: false, error: "Choose a person." };
+  if (!username.trim()) return { ok: false, error: "Choose a person." };
+  const checked = checkUsername(username);
+  if (!checked.ok) return checked;
+  const name = checked.username;
   try {
     const response = await fetch(`${getFsmeetApiBase()}/users/${encodeURIComponent(name)}`, {
       cache: "no-store",

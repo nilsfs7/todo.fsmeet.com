@@ -290,3 +290,32 @@ export function filtersAreActive(filter: TaskFilter): boolean {
       (filter.youngerThanDays && filter.youngerThanDays > 0),
   );
 }
+
+export const AGENT_PREFIX = "agent_";
+
+/** Trims and lowercases a username typed by a person. */
+export function normalizeUsername(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+/** Same rules as the FSMeet backend: lowercase letters, digits, "_" and ".", at least one letter. */
+export function isValidUsername(value: string): boolean {
+  return value.length <= LIMITS.username && /[a-z]/.test(value) && /^[a-z0-9_.]+$/.test(value);
+}
+
+/** Usernames starting with "agent_" are reserved and can never belong to a person. */
+export function isReservedUsername(value: string): boolean {
+  return value.startsWith(AGENT_PREFIX);
+}
+
+export type UsernameCheck = { ok: true; username: string } | { ok: false; error: string };
+
+export function checkUsername(value: string): UsernameCheck {
+  const username = normalizeUsername(value);
+  if (!username) return { ok: false, error: "Enter a FSMeet username." };
+  if (!isValidUsername(username)) {
+    return { ok: false, error: "Usernames may only contain a-z, 0-9, _ and . and need at least one letter." };
+  }
+  if (isReservedUsername(username)) return { ok: false, error: "Usernames starting with agent_ are reserved." };
+  return { ok: true, username };
+}
