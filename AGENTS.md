@@ -54,6 +54,7 @@ A user can create projects and manage the ones they own. Each project is one boa
 | TSK-9 | Assignee     | Optional. A task can be assigned to one person. The people to choose from come from the public FSMeet endpoint `GET /v1/users`. Users of type administrative and fan are not listed. |
 | TSK-10 | Share       | A task can be shared with a dedicated URL. Opening that URL while signed in opens the task. If the visitor is not signed in, they sign in first and then land on the task. |
 | TSK-11 | Platform    | Optional. A combo box with the values web and mobile, so it is clear which component is being worked on. |
+| TSK-12 | Deadline    | Optional. A task can store a deadline. Choosing the day from a calendar is enough. |
 
 ## Categories
 

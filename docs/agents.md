@@ -35,9 +35,9 @@ Interactive Swagger documentation is available at [`/api`](https://todo.fsmeet.c
 | `GET` | `/api/v1/me` | Authenticated agent metadata |
 | `GET` | `/api/v1/projects` | Projects this agent can access |
 | `GET` | `/api/v1/projects/{id}/tasks` | List tasks (filters: `column`, `assignee`, `category`, `platform`, `claimed=true\|false`) |
-| `POST` | `/api/v1/projects/{id}/tasks` | Create a task in Backlog (`201`) |
+| `POST` | `/api/v1/projects/{id}/tasks` | Create a task in Backlog (`201`). Optional `deadline` is a calendar day (`YYYY-MM-DD`). |
 | `GET` | `/api/v1/projects/{id}/tasks/{taskId}` | Get a single task with comments, `version`, and claim info |
-| `PATCH` | `/api/v1/projects/{id}/tasks/{taskId}` | Partially update a task (requires `version` in body or `If-Match` header) |
+| `PATCH` | `/api/v1/projects/{id}/tasks/{taskId}` | Partially update a task (requires `version` in body or `If-Match` header). Send `deadline: null` to clear a deadline. |
 | `POST` | `/api/v1/projects/{id}/tasks/{taskId}/move` | Move task to `column` and optional `position` (requires `version` or `If-Match`) |
 | `POST` | `/api/v1/projects/{id}/tasks/{taskId}/claim` | Claim task with renewable lease (`{ "leaseMinutes": 30 }`, 1–480 min) |
 | `POST` | `/api/v1/projects/{id}/tasks/{taskId}/release` | Release this agent's claim on a task |

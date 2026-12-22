@@ -22,6 +22,7 @@ import {
   COLUMN_LABELS,
   categorySuggestions,
   columnDropId,
+  formatDeadline,
   filtersAreActive,
   isClaimActive,
   orderFromTasks,
@@ -380,6 +381,11 @@ function CardBody({ task, generatedAt }: { task: TaskView; generatedAt: number }
         {platform ? <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">{platform}</span> : null}
         {task.category ? <span className="rounded-full border border-border bg-background px-2 py-0.5 text-muted-foreground">{task.category}</span> : null}
         {effort ? <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand-strong">{effort}</span> : null}
+        {task.deadline ? (
+          <span className="rounded-full border border-border bg-background px-2 py-0.5 text-muted-foreground">
+            Due {formatDeadline(task.deadline)}
+          </span>
+        ) : null}
         {claimed && task.claimedBy && task.claimedByName ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2 py-0.5 font-medium text-amber-900">
             Claimed by <ActorName id={task.claimedBy} name={task.claimedByName} />

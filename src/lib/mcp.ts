@@ -80,6 +80,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
         effort: { type: ["string", "null"], enum: ["xs", "s", "m", "l", "xl", null] },
         platform: { type: ["string", "null"], enum: ["web", "mobile", null] },
         category: { type: ["string", "null"] },
+        deadline: { type: ["string", "null"], description: "Calendar day as YYYY-MM-DD" },
         assigneeId: { type: ["string", "null"] },
       },
       required: ["projectId", "title"],
@@ -100,6 +101,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
         effort: { type: ["string", "null"], enum: ["xs", "s", "m", "l", "xl", null] },
         platform: { type: ["string", "null"], enum: ["web", "mobile", null] },
         category: { type: ["string", "null"] },
+        deadline: { type: ["string", "null"], description: "Calendar day as YYYY-MM-DD; null to clear" },
         assigneeId: { type: ["string", "null"] },
       },
       required: ["projectId", "taskId", "version"],
@@ -295,6 +297,7 @@ async function callTool(
         effort: optStr(args.effort),
         platform: optStr(args.platform),
         category: optStr(args.category),
+        deadline: optStr(args.deadline),
         assigneeId: optStr(args.assigneeId),
       });
       if (!created.ok) return toolError(created);
@@ -324,6 +327,7 @@ async function callTool(
           effort: optStr(args.effort),
           platform: optStr(args.platform),
           category: optStr(args.category),
+          deadline: optStr(args.deadline),
           assigneeId: optStr(args.assigneeId),
         },
         { expectedVersion: version },

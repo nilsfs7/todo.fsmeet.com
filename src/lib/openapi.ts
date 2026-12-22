@@ -40,6 +40,7 @@ const taskFields = {
   effort: { type: ["string", "null"], enum: [...EFFORTS, null] },
   platform: { type: ["string", "null"], enum: [...PLATFORMS, null] },
   category: nullableString,
+  deadline: { type: ["string", "null"], format: "date", description: "Calendar day as YYYY-MM-DD; null to clear" },
   assigneeId: { type: ["string", "null"], description: "User or agent ID; null to unassign" },
 };
 
@@ -243,7 +244,7 @@ export const openApiSpec = {
       Task: obj(
         {
           id: { type: "string" }, title: { type: "string" }, description: nullableString,
-          effort: taskFields.effort, platform: taskFields.platform, category: nullableString,
+          effort: taskFields.effort, platform: taskFields.platform, category: nullableString, deadline: taskFields.deadline,
           column: { type: "string", enum: [...COLUMNS] }, position: { type: "number" },
           version: { type: "integer", minimum: 1, description: "Incremented on every change" },
           createdAt: { type: "string", format: "date-time" }, startedAt: { type: ["string", "null"], format: "date-time" }, completedAt: { type: ["string", "null"], format: "date-time" },
