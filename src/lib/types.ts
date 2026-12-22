@@ -16,6 +16,7 @@ export type TaskView = {
   effort: Effort | null;
   platform: Platform | null;
   category: string | null;
+  deadline: string | null;
   column: ColumnId;
   position: number;
   version: number;
@@ -114,6 +115,7 @@ export type TaskInput = {
   effort?: string | null;
   platform?: string | null;
   category?: string | null;
+  deadline?: string | null;
   assignee?: AssigneeInput | null;
 };
 
@@ -123,6 +125,7 @@ export type TaskPatchInput = {
   effort?: string | null;
   platform?: string | null;
   category?: string | null;
+  deadline?: string | null;
   assignee?: AssigneeInput | null;
   assigneeId?: string | null;
 };

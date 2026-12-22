@@ -214,6 +214,7 @@ type TaskDraft = {
   effort?: string | null;
   platform?: string | null;
   category?: string | null;
+  deadline?: string | null;
   assigneeId?: string | null;
 };
 
@@ -229,6 +230,7 @@ async function taskInput(
     effort: draft.effort,
     platform: draft.platform,
     category: draft.category,
+    deadline: draft.deadline,
   };
   if (!assigneeId) return { ok: true, input: { ...base, assignee: null } };
   if (isAgentId(assigneeId)) {

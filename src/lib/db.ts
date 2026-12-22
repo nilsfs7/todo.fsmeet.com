@@ -49,6 +49,7 @@ const SCHEMA = [
     effort VARCHAR(8) NULL,
     platform VARCHAR(8) NULL,
     category VARCHAR(80) NULL,
+    deadline VARCHAR(10) NULL,
     column_name VARCHAR(20) NOT NULL,
     position INT NOT NULL,
     created_at VARCHAR(40) NOT NULL,
@@ -145,6 +146,7 @@ async function ensureSchema(pool: Pool): Promise<void> {
     await pool.query(statement);
   }
   await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS platform VARCHAR(8) NULL");
+  await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deadline VARCHAR(10) NULL");
   await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1");
   await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS claimed_by VARCHAR(80) NULL");
   await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS claim_expires_at VARCHAR(40) NULL");

@@ -28,6 +28,7 @@ import { ActorName } from "./agent-badge";
 import { CopyLinkButton } from "./copy-link-button";
 import { LocalTime } from "./local-time";
 import { dangerButtonClass, fieldClass, primaryButtonClass, quietButtonClass } from "./ui";
+import { DateField } from "./date-field";
 import { SelectField, SuggestField } from "./select-field";
 
 type Mode = { type: "create" } | { type: "edit"; task: TaskView };
@@ -147,6 +148,7 @@ function TaskForm({
       effort: String(form.get("effort") ?? ""),
       platform: String(form.get("platform") ?? ""),
       category: String(form.get("category") ?? ""),
+      deadline: String(form.get("deadline") ?? ""),
       assigneeId: String(form.get("assignee") ?? ""),
     };
     setPending(true);
@@ -253,6 +255,10 @@ function TaskForm({
             placeholder="Type or pick one"
             suggestions={suggestions}
           />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block font-medium text-foreground">Deadline</span>
+          <DateField name="deadline" defaultValue={task?.deadline ?? ""} disabled={locked} />
         </label>
       </div>
       <label className="block text-sm">

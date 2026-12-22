@@ -51,6 +51,7 @@ export async function POST(
     effort: optionalString(body.effort),
     platform: optionalString(body.platform),
     category: optionalString(body.category),
+    deadline: optionalString(body.deadline),
     assigneeId: optionalString(body.assigneeId),
   });
   if (!created.ok) return errorResponse(created);

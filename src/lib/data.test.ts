@@ -161,6 +161,44 @@ test("a task can be marked for web or mobile", async () => {
   }
 });
 
+test("a task can store a calendar-day deadline", async () => {
+  const { db, projectOf } = await fixture();
+  try {
+    const project = await projectOf("ada", "Dates");
+    const created = await createTask(db, project, "ada", { title: "Ship board", deadline: "2026-12-31" });
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+
+    let task = (await getBoard(db, project, "ada"))?.tasks[0];
+    assert.equal(task?.deadline, "2026-12-31");
+
+    assert.equal((await updateTask(db, project, "ada", created.value, { title: "Ship board", deadline: "2027-01-15" })).ok, true);
+    task = (await getBoard(db, project, "ada"))?.tasks[0];
+    assert.equal(task?.deadline, "2027-01-15");
+
+    const patched = await patchTask(
+      db,
+      project,
+      "ada",
+      created.value,
+      { deadline: null },
+      { expectedVersion: task?.version ?? 1 },
+    );
+    assert.equal(patched.ok, true);
+    if (!patched.ok) return;
+    assert.equal(patched.value.deadline, null);
+
+    assert.equal((await updateTask(db, project, "ada", created.value, { title: "Ship board", deadline: "" })).ok, true);
+    task = (await getBoard(db, project, "ada"))?.tasks[0];
+    assert.equal(task?.deadline, null);
+
+    assert.equal((await createTask(db, project, "ada", { title: "Bad", deadline: "2026-02-31" })).ok, false);
+    assert.equal((await createTask(db, project, "ada", { title: "Bad", deadline: "31.12.2026" })).ok, false);
+  } finally {
+    await db.close();
+  }
+});
+
 test("a task can be assigned to a person and unassigned again", async () => {
   const { db, projectOf } = await fixture();
   try {

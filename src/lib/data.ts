@@ -22,6 +22,7 @@ import {
   isAgentId,
   isClaimActive,
   isColumn,
+  isDeadline,
   isEffort,
   isPlatform,
   LIMITS,
@@ -93,6 +94,7 @@ type TaskRow = {
   effort: Effort | null;
   platform: Platform | null;
   category: string | null;
+  deadline: string | null;
   column_name: ColumnId;
   position: number;
   version: number;
@@ -829,6 +831,7 @@ function toTask(row: TaskRow, comments: CommentView[]): TaskView {
     effort: row.effort,
     platform: row.platform,
     category: row.category,
+    deadline: row.deadline,
     column: row.column_name,
     position: Number(row.position),
     version: Number(row.version ?? 1),
@@ -1013,12 +1016,20 @@ function parsePlatform(value: string | null | undefined): Result<Platform | null
   return ok(raw);
 }
 
+function parseDeadline(value: string | null | undefined): Result<string | null> {
+  const raw = (value ?? "").trim();
+  if (!raw) return ok(null);
+  if (!isDeadline(raw)) return fail("Choose a deadline from the calendar.", "validation");
+  return ok(raw);
+}
+
 function parseTaskInput(input: TaskInput): Result<{
   title: string;
   description: string | null;
   effort: Effort | null;
   platform: Platform | null;
   category: string | null;
+  deadline: string | null;
 }> {
   const title = cleanText(input.title, LIMITS.title);
   if (!title) return fail("Title is required.", "validation");
@@ -1026,12 +1037,15 @@ function parseTaskInput(input: TaskInput): Result<{
   if (!effort.ok) return effort;
   const platform = parsePlatform(input.platform);
   if (!platform.ok) return platform;
+  const deadline = parseDeadline(input.deadline);
+  if (!deadline.ok) return deadline;
   return ok({
     title,
     description: optionalText(input.description, LIMITS.description),
     effort: effort.value,
     platform: platform.value,
     category: normalizeCategory(input.category),
+    deadline: deadline.value,
   });
 }
 
@@ -1074,10 +1088,10 @@ export async function createTask(
     );
     await db.run(
       `INSERT INTO tasks (
-         id, project_id, creator_id, title, description, effort, platform, category,
+         id, project_id, creator_id, title, description, effort, platform, category, deadline,
          column_name, position, version, created_at, started_at, completed_at, assignee_id,
          claimed_by, claim_expires_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'backlog', ?, 1, ?, NULL, NULL, ?, NULL, NULL)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'backlog', ?, 1, ?, NULL, NULL, ?, NULL, NULL)`,
       [
         id,
         projectId,
@@ -1087,6 +1101,7 @@ export async function createTask(
         parsed.value.effort,
         parsed.value.platform,
         parsed.value.category,
+        parsed.value.deadline,
         Number(positionRow?.max_position ?? -1) + 1,
         createdAt,
         assignee.value ?? null,
@@ -1145,6 +1160,7 @@ export async function updateTask(
       "effort = ?",
       "platform = ?",
       "category = ?",
+      "deadline = ?",
       "version = version + 1",
     ];
     const values: SqlValue[] = [
@@ -1153,6 +1169,7 @@ export async function updateTask(
       parsed.value.effort,
       parsed.value.platform,
       parsed.value.category,
+      parsed.value.deadline,
     ];
     if (assignee.value !== undefined) {
       fields.push("assignee_id = ?");
@@ -1227,6 +1244,7 @@ export async function patchTask(
     const nextEffort = patch.effort !== undefined ? patch.effort : existing.effort;
     const nextPlatform = patch.platform !== undefined ? patch.platform : existing.platform;
     const nextCategory = patch.category !== undefined ? patch.category : existing.category;
+    const nextDeadline = patch.deadline !== undefined ? patch.deadline : existing.deadline;
 
     const parsed = parseTaskInput({
       title: nextTitle,
@@ -1234,6 +1252,7 @@ export async function patchTask(
       effort: nextEffort,
       platform: nextPlatform,
       category: nextCategory,
+      deadline: nextDeadline,
     });
     if (!parsed.ok) return parsed;
 
@@ -1251,6 +1270,7 @@ export async function patchTask(
       "effort = ?",
       "platform = ?",
       "category = ?",
+      "deadline = ?",
       "version = version + 1",
     ];
     const values: SqlValue[] = [
@@ -1259,6 +1279,7 @@ export async function patchTask(
       parsed.value.effort,
       parsed.value.platform,
       parsed.value.category,
+      parsed.value.deadline,
     ];
     if (assignee.value !== undefined) {
       fields.push("assignee_id = ?");

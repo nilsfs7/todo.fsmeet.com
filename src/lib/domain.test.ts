@@ -7,7 +7,9 @@ import {
   canDeleteTask,
   canManageProjectAs,
   isAgentId,
+  formatDeadline,
   isClaimActive,
+  isDeadline,
   isValidUsername,
   applyColumnOrder,
   categorySuggestions,
@@ -108,6 +110,15 @@ test("saved column order is a full permutation and stamps first entry into In Pr
   assert.equal(moved?.column, "in_progress");
   assert.equal(moved?.startedAt, NOW);
   assert.equal(next.find((item) => item.id === "b")?.position, 0);
+});
+
+test("a deadline is a real calendar day", () => {
+  assert.equal(isDeadline("2026-12-22"), true);
+  assert.equal(isDeadline("2024-02-29"), true);
+  assert.equal(isDeadline("2025-02-29"), false);
+  assert.equal(isDeadline("2026-13-01"), false);
+  assert.equal(isDeadline("22-12-2026"), false);
+  assert.equal(formatDeadline("2026-12-22"), "22 Dec 2026");
 });
 
 test("category suggestions are the names still in use", () => {
