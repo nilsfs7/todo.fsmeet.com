@@ -88,14 +88,13 @@ export async function deleteProjectAction(formData: FormData): Promise<void> {
 export async function inviteMemberAction(formData: FormData): Promise<void> {
   const actor = await userId();
   const projectId = String(formData.get("projectId") ?? "");
-  const result = await inviteMember(
-    getDb(),
-    projectId,
-    actor,
-    String(formData.get("username") ?? ""),
-    String(formData.get("role") ?? ""),
-  );
+  const found = await lookupDirectoryUser(String(formData.get("username") ?? ""));
   const target = `/projects/${projectId}/settings`;
+  if (!found.ok) redirect(`${target}?error=${encodeURIComponent(found.error)}`);
+  const result = await inviteMember(getDb(), projectId, actor, found.person.username, String(formData.get("role") ?? ""), {
+    displayName: found.person.name,
+    picture: found.person.picture,
+  });
   if (!result.ok) redirect(`${target}?error=${encodeURIComponent(result.error)}`);
   revalidatePath(`/projects/${projectId}`);
   redirect(target);

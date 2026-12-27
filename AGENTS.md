@@ -22,7 +22,7 @@ A user can create projects and manage the ones they own. Each project is one boa
 | ----- | ----------------- | ------------------------------------------------------------------------------------------------------ |
 | PRJ-1 | Create and manage | A user can create projects and manage projects they own.                                               |
 | PRJ-2 | Overview          | Each user has an overview of their projects: projects they own and projects they were invited to.      |
-| PRJ-3 | Owner             | The project owner can invite other users.                                                              |
+| PRJ-3 | Owner             | The project owner can invite other users. Settings shows a searchable list of the FSMeet user base.     |
 | PRJ-4 | Invite permission | An invite grants either read or edit.                                                                  |
 | PRJ-5 | Public to read    | The owner can make a project public to read. Every signed-in user can then view it and cannot edit it. |
 | PRJ-6 | Title             | A project has a title.                                                                                 |
@@ -107,11 +107,3 @@ Tasks can be filtered. Several filters can be active at the same time; a task mu
 | TEC-1 | Framework   | Use Next.js.                                                              |
 | TEC-2 | OAuth       | Use the FSMeet backend for OAuth: https://api.fsmeet.dffb.org/api/#/OAuth |
 | TEC-3 | Domain      | The app is served at `todo.fsmeet.com`.                                   |
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
