@@ -281,6 +281,7 @@ function TaskForm({
           ]}
         />
         {peopleError ? <span className="mt-1 block text-xs text-critical">{peopleError}</span> : null}
+        <span className="mt-1 block text-xs text-muted-foreground">Only people with access to this board can be assigned.</span>
       </label>
       {mode.type === "create" ? (
         <p className="text-xs text-muted-foreground">New tasks are added to Backlog. Categories already used in this project are suggested.</p>

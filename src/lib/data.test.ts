@@ -15,6 +15,7 @@ import {
   getTask,
   inviteMember,
   listAssignableAgents,
+  listAssignablePeople,
   listMembers,
   listProjectActivity,
   listProjectAgents,
@@ -203,14 +204,38 @@ test("a task can be assigned to a person and unassigned again", async () => {
   const { db, projectOf } = await fixture();
   try {
     const project = await projectOf("ada", "Crew");
+    assert.equal(
+      (
+        await createTask(db, project, "ada", {
+          title: "Hang lights",
+          assignee: { id: "nils", username: "nils", displayName: "Nille", picture: null },
+        })
+      ).ok,
+      false,
+    );
+
     const created = await createTask(db, project, "ada", {
       title: "Hang lights",
-      assignee: { id: "nils", username: "nils", displayName: "Nille", picture: null },
+      assignee: { id: "ada", username: "ada", displayName: "Ada", picture: null },
     });
     assert.equal(created.ok, true);
     if (!created.ok) return;
 
     let task = (await getBoard(db, project, "ada"))?.tasks[0];
+    assert.equal(task?.assigneeId, "ada");
+    assert.equal(task?.assigneeName, "Ada");
+
+    assert.equal((await inviteMember(db, project, "ada", "nils", "edit")).ok, true);
+    assert.equal(
+      (
+        await updateTask(db, project, "ada", created.value, {
+          title: "Hang lights",
+          assignee: { id: "nils", username: "nils", displayName: "Nille", picture: null },
+        })
+      ).ok,
+      true,
+    );
+    task = (await getBoard(db, project, "ada"))?.tasks[0];
     assert.equal(task?.assigneeId, "nils");
     assert.equal(task?.assigneeName, "Nille");
 
@@ -234,6 +259,29 @@ test("a task can be assigned to a person and unassigned again", async () => {
       ).ok,
       false,
     );
+
+    const people = await listAssignablePeople(db, project, "ada");
+    assert.deepEqual(
+      people.map((person) => person.id).sort(),
+      ["ada", "bea", "nils"],
+    );
+
+    assert.equal((await updateProject(db, project, "ada", { title: "Crew", publicRead: true })).ok, true);
+    assert.equal(
+      (
+        await updateTask(db, project, "ada", created.value, {
+          title: "Hang lights",
+          assignee: { id: "c1", username: "c1", displayName: "Sera Knapp", picture: null },
+        })
+      ).ok,
+      true,
+    );
+    const publicPeople = await listAssignablePeople(db, project, "ada", [
+      { id: "c1", username: "c1", name: "Sera Knapp", picture: null },
+      { id: "fan1", username: "fan1", name: "Fan", picture: null },
+    ]);
+    assert.equal(publicPeople.some((person) => person.id === "c1"), true);
+    assert.equal(publicPeople.some((person) => person.id === "ada"), true);
   } finally {
     await db.close();
   }
