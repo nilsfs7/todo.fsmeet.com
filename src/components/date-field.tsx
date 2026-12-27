@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { formatDeadline, isDeadline } from "@/lib/domain";
+import { useDeadlineTone } from "./deadline-badge";
 import { fieldClass } from "./ui";
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -32,6 +33,7 @@ export function DateField({
   const dialogId = useId();
   const today = todayIso();
   const cells = monthCells(cursor.year, cursor.month);
+  const tone = useDeadlineTone(value || null, Date.now());
 
   useDismiss(open, rootRef, () => setOpen(false));
 
@@ -54,7 +56,13 @@ export function DateField({
       <button
         ref={buttonRef}
         type="button"
-        className={`${fieldClass} flex items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60`}
+        className={`${fieldClass} flex items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60 ${
+          tone === "overdue"
+            ? "border-critical bg-critical/5 text-critical"
+            : tone === "today"
+              ? "border-amber-400 bg-amber-50 text-amber-950"
+              : ""
+        }`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={dialogId}
@@ -71,8 +79,20 @@ export function DateField({
           if (event.key === "Escape") setOpen(false);
         }}
       >
-        <span className={`truncate ${value ? "text-foreground" : "text-muted-foreground"}`}>
-          {value && isDeadline(value) ? formatDeadline(value) : "No deadline"}
+        <span
+          className={`truncate ${
+            tone === "overdue"
+              ? "font-medium text-critical"
+              : tone === "today"
+                ? "font-medium text-amber-950"
+                : value
+                  ? "text-foreground"
+                  : "text-muted-foreground"
+          }`}
+        >
+          {value && isDeadline(value)
+            ? `${tone === "overdue" ? "Overdue " : tone === "today" ? "Due today " : ""}${formatDeadline(value)}`
+            : "No deadline"}
         </span>
         <CalendarIcon />
       </button>
