@@ -401,6 +401,7 @@ export async function inviteMember(
   actorId: string,
   username: string,
   role: string,
+  profile?: { displayName?: string | null; picture?: string | null },
 ): Promise<Result<void>> {
   const access = await loadAccess(db, projectId, actorId);
   if (!access) return fail("Project not found.", "not_found");
@@ -410,6 +411,13 @@ export async function inviteMember(
   if (role !== "read" && role !== "edit") return fail("Choose read or edit access.", "validation");
   const user = await ensureUser(db, username);
   if (!user.ok) return user;
+  if (profile) {
+    await db.run("UPDATE users SET display_name = COALESCE(?, display_name), picture = COALESCE(?, picture) WHERE id = ?", [
+      profile.displayName ?? null,
+      profile.picture ?? null,
+      user.value.id,
+    ]);
+  }
   if (user.value.id === access.project.owner_id) {
     return fail("That user already owns this project.", "validation");
   }

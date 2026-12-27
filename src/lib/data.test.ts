@@ -306,8 +306,11 @@ test("invites, public read, and comments follow the access rules", async () => {
     if (!created.ok) return;
 
     assert.equal(await getBoard(db, project, "bea"), null);
-    assert.equal((await inviteMember(db, project, "ada", "bea", "read")).ok, true);
+    assert.equal((await inviteMember(db, project, "ada", "bea", "read", { displayName: "Bea FS", picture: null })).ok, true);
     assert.equal((await getBoard(db, project, "bea"))?.role, "read");
+    const invited = await listMembers(db, project, "ada");
+    assert.equal(invited.ok, true);
+    if (invited.ok) assert.equal(invited.value.find((member) => member.username === "bea")?.displayName, "Bea FS");
     assert.equal(
       (await saveTaskOrder(db, project, "bea", { backlog: [], in_progress: [created.value], done: [] })).ok,
       false,

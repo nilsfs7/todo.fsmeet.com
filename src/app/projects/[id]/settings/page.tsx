@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { AgentsSettings } from "@/components/agents-settings";
 import { AppHeader } from "@/components/app-header";
+import { InvitePersonField } from "@/components/invite-person-field";
 import { RoleSelect } from "@/components/role-select";
 import { SelectField } from "@/components/select-field";
 import { ConfirmSubmit, SubmitButton } from "@/components/submit-button";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/actions";
 import { getBoard, listMembers, listOwnerAgentsNotInProject, listProjectAgents } from "@/lib/data";
 import { getDb } from "@/lib/db";
+import { listDirectoryUsers } from "@/lib/directory";
 import { readSession } from "@/lib/session";
 import { getSiteUrl } from "@/lib/site";
 
@@ -44,11 +46,19 @@ export default async function ProjectSettingsPage({
   const board = await getBoard(db, id, session.sub);
   if (!board) notFound();
   if (board.role !== "owner") redirect(`/projects/${id}`);
-  const [members, agents, availableAgents] = await Promise.all([
+  const [members, agents, availableAgents, directory] = await Promise.all([
     listMembers(db, id, session.sub),
     listProjectAgents(db, id, session.sub),
     listOwnerAgentsNotInProject(db, id, session.sub),
+    listDirectoryUsers(),
   ]);
+  const taken = new Set<string>([
+    session.sub,
+    session.username,
+    board.project.ownerId,
+    ...(members.ok ? members.value.map((member) => member.username) : []),
+  ]);
+  const invitees = directory.ok ? directory.people.filter((person) => !taken.has(person.id) && !taken.has(person.username)) : [];
   const shareUrl = `${await requestOrigin()}/projects/${id}`;
 
   return (
@@ -112,23 +122,32 @@ export default async function ProjectSettingsPage({
         <section className="mt-6 rounded-2xl border border-border bg-background p-6 shadow-xs">
           <h2 className="text-base font-semibold text-foreground">People</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Invite a FSMeet username. Read can view. Edit can change tasks.
+            Search the FSMeet user list and invite someone. Read can view. Edit can change tasks.
           </p>
-          <form action={inviteMemberAction} className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <input type="hidden" name="projectId" value={id} />
-            <input name="username" required maxLength={80} placeholder="Username" className={fieldClass} />
-            <SelectField
-              name="role"
-              defaultValue="read"
-              ariaLabel="Access"
-              className="sm:max-w-40"
-              options={[
-                { value: "read", label: "Read" },
-                { value: "edit", label: "Edit" },
-              ]}
-            />
-            <SubmitButton>Invite</SubmitButton>
-          </form>
+          {directory.ok ? (
+            <form action={inviteMemberAction} className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <input type="hidden" name="projectId" value={id} />
+              <InvitePersonField people={invitees} disabled={invitees.length === 0} />
+              <SelectField
+                name="role"
+                defaultValue="read"
+                ariaLabel="Access"
+                className="sm:max-w-40"
+                options={[
+                  { value: "read", label: "Read" },
+                  { value: "edit", label: "Edit" },
+                ]}
+              />
+              <SubmitButton>Invite</SubmitButton>
+            </form>
+          ) : (
+            <p className="mt-4 rounded-lg border border-critical/20 bg-critical/5 px-3 py-2 text-sm text-critical">
+              {directory.error}
+            </p>
+          )}
+          {directory.ok && invitees.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">Everyone in the user list already has access.</p>
+          ) : null}
           <ul className="mt-4 divide-y divide-border">
             {members.ok && members.value.length === 0 ? (
               <li className="py-3 text-sm text-muted-foreground">No invites yet.</li>
