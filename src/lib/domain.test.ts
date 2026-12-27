@@ -10,6 +10,8 @@ import {
   formatDeadline,
   isClaimActive,
   isDeadline,
+  isDeadlineDueToday,
+  isDeadlineOverdue,
   isValidUsername,
   applyColumnOrder,
   categorySuggestions,
@@ -119,6 +121,14 @@ test("a deadline is a real calendar day", () => {
   assert.equal(isDeadline("2026-13-01"), false);
   assert.equal(isDeadline("22-12-2026"), false);
   assert.equal(formatDeadline("2026-12-22"), "22 Dec 2026");
+  const todayNoon = new Date(2026, 11, 27, 12).getTime();
+  assert.equal(isDeadlineOverdue("2026-12-26", todayNoon), true);
+  assert.equal(isDeadlineOverdue("2026-12-27", todayNoon), false);
+  assert.equal(isDeadlineOverdue("2026-12-28", todayNoon), false);
+  assert.equal(isDeadlineOverdue(null, todayNoon), false);
+  assert.equal(isDeadlineDueToday("2026-12-27", todayNoon), true);
+  assert.equal(isDeadlineDueToday("2026-12-26", todayNoon), false);
+  assert.equal(isDeadlineDueToday("2026-12-28", todayNoon), false);
 });
 
 test("category suggestions are the names still in use", () => {

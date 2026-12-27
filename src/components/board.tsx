@@ -22,7 +22,6 @@ import {
   COLUMN_LABELS,
   categorySuggestions,
   columnDropId,
-  formatDeadline,
   filtersAreActive,
   isClaimActive,
   orderFromTasks,
@@ -38,6 +37,7 @@ import type { TaskView } from "@/lib/types";
 import type { DirectoryPerson } from "@/lib/directory";
 import { projectHref, taskHref, taskIdFromPath } from "@/lib/paths";
 import { ActorName } from "./agent-badge";
+import { DeadlineBadge, deadlineCardClass, useDeadlineTone } from "./deadline-badge";
 import { TaskDialog, effortLabel, platformLabel } from "./task-dialog";
 import { fieldClass, primaryButtonClass } from "./ui";
 import { SelectField, type MenuOption } from "./select-field";
@@ -114,6 +114,7 @@ export function Board({
   const openTask = openTaskId ? (tasks.find((task) => task.id === openTaskId) ?? null) : null;
   const mode = creating ? { type: "create" as const } : openTask ? { type: "edit" as const, task: openTask } : null;
   const missingSharedTask = Boolean(openTaskId && !openTask && !creating);
+  const activeTone = useDeadlineTone(activeTask?.deadline, generatedAt);
 
   function closeDialog() {
     if (creating) {
@@ -239,7 +240,9 @@ export function Board({
         </div>
         <DragOverlay>
           {activeTask ? (
-            <article className="rounded-xl border border-border bg-background px-3.5 py-3 shadow-lg">
+            <article
+              className={`rounded-xl border px-3.5 py-3 shadow-lg ${deadlineCardClass(activeTone)}`}
+            >
               <CardBody task={activeTask} generatedAt={generatedAt} />
             </article>
           ) : null}
@@ -343,12 +346,13 @@ function TaskCard({
     transform: CSS.Transform.toString(transform),
     transition,
   };
+  const tone = useDeadlineTone(task.deadline, generatedAt);
 
   return (
     <article
       ref={setNodeRef}
       style={style}
-      className={`rounded-xl border border-border bg-background px-3.5 py-3 shadow-xs transition-all duration-150 hover:border-neutral-300 hover:shadow-sm ${isDragging ? "opacity-40" : ""}`}
+      className={`rounded-xl border px-3.5 py-3 shadow-xs transition-all duration-150 hover:shadow-sm ${deadlineCardClass(tone)} ${isDragging ? "opacity-40" : ""}`}
     >
       <div className="flex gap-2">
         {canDrag ? (
@@ -381,11 +385,7 @@ function CardBody({ task, generatedAt }: { task: TaskView; generatedAt: number }
         {platform ? <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">{platform}</span> : null}
         {task.category ? <span className="rounded-full border border-border bg-background px-2 py-0.5 text-muted-foreground">{task.category}</span> : null}
         {effort ? <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand-strong">{effort}</span> : null}
-        {task.deadline ? (
-          <span className="rounded-full border border-border bg-background px-2 py-0.5 text-muted-foreground">
-            Due {formatDeadline(task.deadline)}
-          </span>
-        ) : null}
+        {task.deadline ? <DeadlineBadge deadline={task.deadline} generatedAt={generatedAt} /> : null}
         {claimed && task.claimedBy && task.claimedByName ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2 py-0.5 font-medium text-amber-900">
             Claimed by <ActorName id={task.claimedBy} name={task.claimedByName} />
