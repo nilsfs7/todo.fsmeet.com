@@ -586,6 +586,58 @@ export async function listAssignableAgents(
   }));
 }
 
+export async function listAssignablePeople(
+  db: Sql,
+  projectId: string,
+  userId: string,
+  directory: DirectoryPerson[] = [],
+): Promise<DirectoryPerson[]> {
+  const access = await loadAccess(db, projectId, userId);
+  if (!access) return [];
+
+  const people = new Map<string, DirectoryPerson>();
+  const add = (person: DirectoryPerson) => {
+    if (!people.has(person.id)) people.set(person.id, person);
+  };
+
+  add({
+    id: access.project.owner_id,
+    username: access.project.owner_id,
+    name: access.project.owner_name,
+    picture: null,
+  });
+
+  const members = await db.all<{ id: string; username: string; display_name: string | null; picture: string | null }>(
+    `SELECT u.id, u.username, u.display_name, u.picture
+     FROM memberships m
+     JOIN users u ON u.id = m.user_id
+     WHERE m.project_id = ? AND u.id NOT LIKE ?
+     ORDER BY u.username`,
+    [projectId, `${AGENT_PREFIX}%`],
+  );
+  for (const member of members) {
+    add({
+      id: member.id,
+      username: member.username,
+      name: personName(member.display_name, member.username),
+      picture: member.picture,
+    });
+  }
+
+  if (access.project.public_read) {
+    for (const person of directory) {
+      if (person.isAgent || isAgentId(person.id)) continue;
+      people.set(person.id, person);
+    }
+  }
+
+  for (const agent of await listAssignableAgents(db, projectId, userId)) {
+    add(agent);
+  }
+
+  return [...people.values()].sort((a, b) => a.name.localeCompare(b.name) || a.username.localeCompare(b.username));
+}
+
 export async function listOwnerAgentsNotInProject(
   db: Sql,
   projectId: string,
@@ -860,6 +912,7 @@ async function rememberAssignee(
   db: Sql,
   projectId: string,
   assignee: AssigneeInput,
+  currentAssigneeId?: string | null,
 ): Promise<Result<string>> {
   const id = cleanText(assignee.id, LIMITS.username);
   const username = cleanText(assignee.username, LIMITS.username);
@@ -877,6 +930,10 @@ async function rememberAssignee(
   }
   const checked = checkUsername(id);
   if (!checked.ok) return fail(checked.error, "validation");
+  if (checked.username !== currentAssigneeId) {
+    const access = await loadAccess(db, projectId, checked.username);
+    if (!access) return fail("That person cannot access this board.", "validation");
+  }
   await db.run(
     `INSERT INTO users (id, username, display_name, email, picture, created_at)
      VALUES (?, ?, ?, NULL, ?, ?)
@@ -899,10 +956,11 @@ async function resolveAssignee(
   db: Sql,
   projectId: string,
   assignee: TaskInput["assignee"],
+  currentAssigneeId?: string | null,
 ): Promise<Result<string | null | undefined>> {
   if (assignee === undefined) return ok(undefined);
   if (assignee === null) return ok(null);
-  return rememberAssignee(db, projectId, assignee);
+  return rememberAssignee(db, projectId, assignee, currentAssigneeId);
 }
 
 export async function resolveAssigneeById(
@@ -925,7 +983,11 @@ export async function resolveAssigneeById(
     if (!member) return fail("That agent is not active on this project.", "validation");
     return ok(trimmed);
   }
-  const user = await ensureUser(db, trimmed);
+  const checked = checkUsername(trimmed);
+  if (!checked.ok) return fail(checked.error, "validation");
+  const access = await loadAccess(db, projectId, checked.username);
+  if (!access) return fail("That person cannot access this board.", "validation");
+  const user = await ensureUser(db, checked.username);
   if (!user.ok) return user;
   return ok(user.value.id);
 }
@@ -1134,8 +1196,6 @@ export async function updateTask(
   }
   const parsed = parseTaskInput(input);
   if (!parsed.ok) return parsed;
-  const assignee = await resolveAssignee(db, projectId, input.assignee);
-  if (!assignee.ok) return assignee;
 
   const now = options?.now ?? nowIso();
   const nowMs = Date.parse(now);
@@ -1153,6 +1213,9 @@ export async function updateTask(
       const current = await loadTaskView(db, projectId, taskId);
       return fail("Task version conflict.", "conflict", current ?? undefined);
     }
+
+    const assignee = await resolveAssignee(db, projectId, input.assignee, existing.assignee_id);
+    if (!assignee.ok) return assignee;
 
     const fields = [
       "title = ?",
@@ -1258,9 +1321,11 @@ export async function patchTask(
 
     const assignee =
       patch.assignee !== undefined
-        ? await resolveAssignee(db, projectId, patch.assignee)
+        ? await resolveAssignee(db, projectId, patch.assignee, existing.assignee_id)
         : patch.assigneeId !== undefined
-          ? await resolveAssigneeById(db, projectId, patch.assigneeId)
+          ? patch.assigneeId === existing.assignee_id
+            ? ok(existing.assignee_id)
+            : await resolveAssigneeById(db, projectId, patch.assigneeId)
           : ok(undefined);
     if (!assignee.ok) return assignee;
 

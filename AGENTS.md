@@ -51,7 +51,7 @@ A user can create projects and manage the ones they own. Each project is one boa
 | TSK-6 | Started at   | Set automatically the first time the task is moved into In Progress. Later moves do not set it again.                                                                                |
 | TSK-7 | Completed at | Set automatically when the task is moved into Done. Cleared when the task is moved into Backlog or In Progress.                                                                      |
 | TSK-8 | Category     | Optional. See Categories.                                                                                                                                                            |
-| TSK-9 | Assignee     | Optional. A task can be assigned to one person. The people to choose from come from the public FSMeet endpoint `GET /v1/users`. Users of type administrative and fan are not listed. |
+| TSK-9 | Assignee     | Optional. A task can be assigned to one person who has access to the board. On a private board that is the owner and invited users. On a board that is public to read, signed-in users from `GET /v1/users` can be assigned. Users of type administrative and fan are not listed. Agents can be assigned when they are active on the project. |
 | TSK-10 | Share       | A task can be shared with a dedicated URL. Opening that URL while signed in opens the task. If the visitor is not signed in, they sign in first and then land on the task. |
 | TSK-11 | Platform    | Optional. A combo box with the values web and mobile, so it is clear which component is being worked on. |
 | TSK-12 | Deadline    | Optional. A task can store a deadline. Choosing the day from a calendar is enough. |
@@ -107,3 +107,11 @@ Tasks can be filtered. Several filters can be active at the same time; a task mu
 | TEC-1 | Framework   | Use Next.js.                                                              |
 | TEC-2 | OAuth       | Use the FSMeet backend for OAuth: https://api.fsmeet.dffb.org/api/#/OAuth |
 | TEC-3 | Domain      | The app is served at `todo.fsmeet.com`.                                   |
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

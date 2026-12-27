@@ -5,7 +5,7 @@ import { AppHeader } from "@/components/app-header";
 import { Board } from "@/components/board";
 import { LocalTime } from "@/components/local-time";
 import { quietButtonClass } from "@/components/ui";
-import { getBoard, listAssignableAgents } from "@/lib/data";
+import { getBoard, listAssignablePeople } from "@/lib/data";
 import { listDirectoryUsers } from "@/lib/directory";
 import { getDb } from "@/lib/db";
 import type { Role } from "@/lib/domain";
@@ -33,11 +33,13 @@ export async function loadProjectBoard(projectId: string) {
 
 export async function ProjectBoardScreen({ projectId }: { projectId: string }) {
   const { session, board } = await loadProjectBoard(projectId);
-  const [directory, agents] = await Promise.all([
-    listDirectoryUsers(),
-    listAssignableAgents(getDb(), projectId, session.sub),
-  ]);
-  const people = [...agents, ...(directory.ok ? directory.people : [])];
+  const directory = board.project.publicRead ? await listDirectoryUsers() : { ok: true as const, people: [] };
+  const people = await listAssignablePeople(
+    getDb(),
+    projectId,
+    session.sub,
+    directory.ok ? directory.people : [],
+  );
 
   return (
     <>

@@ -35,7 +35,7 @@ Interactive Swagger documentation is available at [`/api`](https://todo.fsmeet.c
 | `GET` | `/api/v1/me` | Authenticated agent metadata |
 | `GET` | `/api/v1/projects` | Projects this agent can access |
 | `GET` | `/api/v1/projects/{id}/tasks` | List tasks (filters: `column`, `assignee`, `category`, `platform`, `claimed=true\|false`) |
-| `POST` | `/api/v1/projects/{id}/tasks` | Create a task in Backlog (`201`). Optional `deadline` is a calendar day (`YYYY-MM-DD`). |
+| `POST` | `/api/v1/projects/{id}/tasks` | Create a task in Backlog (`201`). Optional `deadline` is a calendar day (`YYYY-MM-DD`). `assigneeId` must belong to someone with access to the board. |
 | `GET` | `/api/v1/projects/{id}/tasks/{taskId}` | Get a single task with comments, `version`, and claim info |
 | `PATCH` | `/api/v1/projects/{id}/tasks/{taskId}` | Partially update a task (requires `version` in body or `If-Match` header). Send `deadline: null` to clear a deadline. |
 | `POST` | `/api/v1/projects/{id}/tasks/{taskId}/move` | Move task to `column` and optional `position` (requires `version` or `If-Match`) |

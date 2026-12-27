@@ -41,7 +41,10 @@ const taskFields = {
   platform: { type: ["string", "null"], enum: [...PLATFORMS, null] },
   category: nullableString,
   deadline: { type: ["string", "null"], format: "date", description: "Calendar day as YYYY-MM-DD; null to clear" },
-  assigneeId: { type: ["string", "null"], description: "User or agent ID; null to unassign" },
+  assigneeId: {
+    type: ["string", "null"],
+    description: "User or agent ID with access to this board; null to unassign",
+  },
 };
 
 export const MCP_EXAMPLE = {
