@@ -27,6 +27,7 @@ const SCHEMA = [
     description TEXT NULL,
     owner_id VARCHAR(80) NOT NULL,
     public_read TINYINT NOT NULL DEFAULT 0,
+    platform_enabled TINYINT NOT NULL DEFAULT 0,
     created_at VARCHAR(40) NOT NULL,
     CONSTRAINT fk_projects_owner FOREIGN KEY (owner_id) REFERENCES users (id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
@@ -141,10 +142,12 @@ function parseDatabaseUrl(value: string): ConnectionConfig & { database: string 
   };
 }
 
-async function ensureSchema(pool: Pool): Promise<void> {
+export async function ensureSchema(pool: Pool): Promise<void> {
   for (const statement of SCHEMA) {
     await pool.query(statement);
   }
+  // Existing boards keep showing Platform; createProject explicitly disables it for new boards.
+  await pool.query("ALTER TABLE projects ADD COLUMN IF NOT EXISTS platform_enabled TINYINT NOT NULL DEFAULT 1");
   await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS platform VARCHAR(8) NULL");
   await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deadline VARCHAR(10) NULL");
   await pool.query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1");

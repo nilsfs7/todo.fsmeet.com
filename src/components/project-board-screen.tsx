@@ -74,6 +74,7 @@ export async function ProjectBoardScreen({ projectId }: { projectId: string }) {
         </div>
         <Board
           projectId={board.project.id}
+          platformEnabled={board.project.platformEnabled}
           role={board.role}
           initialTasks={board.tasks}
           currentUserId={session.sub}

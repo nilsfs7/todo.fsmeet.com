@@ -33,7 +33,7 @@ Interactive Swagger documentation is available at [`/api`](https://todo.fsmeet.c
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/api/v1/me` | Authenticated agent metadata |
-| `GET` | `/api/v1/projects` | Projects this agent can access |
+| `GET` | `/api/v1/projects` | Projects this agent can access, including each project's `platformEnabled` setting |
 | `GET` | `/api/v1/projects/{id}/tasks` | List tasks (filters: `column`, `assignee`, `category`, `platform`, `claimed=true\|false`) |
 | `POST` | `/api/v1/projects/{id}/tasks` | Create a task in Backlog (`201`). Optional `deadline` is a calendar day (`YYYY-MM-DD`). `assigneeId` must belong to someone with access to the board. |
 | `GET` | `/api/v1/projects/{id}/tasks/{taskId}` | Get a single task with comments, `version`, and claim info |
@@ -44,6 +44,14 @@ Interactive Swagger documentation is available at [`/api`](https://todo.fsmeet.c
 | `GET` | `/api/v1/projects/{id}/tasks/{taskId}/comments` | List task comments |
 | `POST` | `/api/v1/projects/{id}/tasks/{taskId}/comments` | Add a comment (`{ "body": "..." }`, `201`) |
 | `GET` | `/api/v1/projects/{id}/activity` | Project activity log (optional `taskId`, `limit` 1–200) |
+
+### Platform
+
+Task `platform` is always optional. Accepted values are `web`, `mobile`, and `null`. Creating a task without `platform` stores no platform; updating a task without `platform` keeps its stored value. Send `null` to clear it.
+
+The project owner can enable or disable Platform in the board settings. `platformEnabled` on each project (REST and MCP) indicates whether the board UI shows the Platform field, badges, and filter. It is disabled for new projects and enabled for projects that existed before this setting was introduced.
+
+REST API and MCP behave the same regardless of this setting: when Platform is disabled, a passed platform value is still accepted and stored as-is, and task responses still include the stored value. Disabling Platform does not delete stored values; they reappear in the UI when it is enabled again.
 
 ### Coordination: claims & optimistic locking
 

@@ -110,6 +110,21 @@ export default async function ProjectSettingsPage({
               </span>
             </span>
           </label>
+          <label className="flex items-start gap-2.5 text-sm">
+            <input
+              type="checkbox"
+              name="platformEnabled"
+              defaultChecked={board.project.platformEnabled}
+              className="mt-1 h-4 w-4 rounded border-input accent-brand"
+            />
+            <span>
+              <span className="font-medium text-foreground">Enable Platform</span>
+              <span className="mt-0.5 block text-muted-foreground">
+                Show the optional Platform field on tasks, platform badges on cards, and the platform filter.
+                Disabling it hides these elements but keeps existing platform values.
+              </span>
+            </span>
+          </label>
           <SubmitButton>Save project</SubmitButton>
         </form>
 

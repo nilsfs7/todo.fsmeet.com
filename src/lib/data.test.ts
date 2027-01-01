@@ -33,7 +33,8 @@ import {
 } from "./data";
 import { handleMcpRequest } from "./mcp";
 import { isAssignableUserType, personLabel } from "./directory";
-import { openTestDatabase, type Sql } from "./db";
+import mysql from "mysql2/promise";
+import { ensureSchema, openTestDatabase, type Sql } from "./db";
 
 async function fixture(): Promise<{
   db: Sql;
@@ -530,6 +531,181 @@ test("MCP JSON-RPC initialize, tools/list, and tools/call work end-to-end", asyn
       const parsed = JSON.parse(result.content[0]!.text) as { task: { id: string; title: string; version: number } };
       assert.equal(parsed.task.title, "From MCP");
       assert.equal(parsed.task.version, 1);
+    }
+  } finally {
+    await db.close();
+  }
+});
+
+test("only the owner can toggle Platform and disabling it preserves task platforms", async () => {
+  const { db, projectOf } = await fixture();
+  try {
+    const project = await projectOf("ada", "Optional platform");
+    assert.equal((await getBoard(db, project, "ada"))?.project.platformEnabled, false);
+    assert.equal((await listVisibleProjects(db, "ada")).owned[0]?.platformEnabled, false);
+
+    const none = await createTask(db, project, "ada", { title: "No platform" });
+    const nullable = await createTask(db, project, "ada", { title: "Null platform", platform: null });
+    const withPlatform = await createTask(db, project, "ada", { title: "With platform", platform: "mobile" });
+    assert.ok(none.ok && nullable.ok && withPlatform.ok);
+
+    const platformOf = async (id: string) => {
+      const result = await getTask(db, project, "ada", id);
+      assert.ok(result.ok);
+      return result.value.platform;
+    };
+    assert.equal(await platformOf(none.value), null);
+    assert.equal(await platformOf(nullable.value), null);
+    assert.equal(await platformOf(withPlatform.value), "mobile");
+
+    assert.equal((await inviteMember(db, project, "ada", "bea", "edit")).ok, true);
+    const agent = await createAgent(db, project, "ada", { name: "platform-bot", role: "edit" });
+    assert.ok(agent.ok);
+    for (const actor of ["bea", agent.value.agent.id]) {
+      const denied = await updateProject(db, project, actor, {
+        title: "Optional platform",
+        publicRead: false,
+        platformEnabled: true,
+      });
+      assert.equal(denied.ok, false);
+      if (!denied.ok) assert.equal(denied.code, "forbidden");
+    }
+    assert.equal((await getBoard(db, project, "ada"))?.project.platformEnabled, false);
+
+    const setEnabled = async (platformEnabled: boolean) => {
+      assert.equal(
+        (await updateProject(db, project, "ada", { title: "Optional platform", publicRead: false, platformEnabled })).ok,
+        true,
+      );
+    };
+    await setEnabled(true);
+    assert.equal((await getBoard(db, project, "bea"))?.project.platformEnabled, true);
+    assert.equal((await updateProject(db, project, "ada", { title: "Renamed", publicRead: false })).ok, true);
+    assert.equal((await getBoard(db, project, "ada"))?.project.platformEnabled, true);
+
+    await setEnabled(false);
+    assert.equal((await getBoard(db, project, "ada"))?.project.platformEnabled, false);
+    assert.equal(await platformOf(withPlatform.value), "mobile");
+
+    // Editing through the board while the field is hidden keeps the stored value.
+    assert.equal((await updateTask(db, project, "ada", withPlatform.value, { title: "Edited" })).ok, true);
+    assert.equal(await platformOf(withPlatform.value), "mobile");
+
+    let current = await getTask(db, project, "ada", withPlatform.value);
+    assert.ok(current.ok);
+    const patched = await patchTask(
+      db,
+      project,
+      agent.value.agent.id,
+      withPlatform.value,
+      { title: "Patched" },
+      { expectedVersion: current.value.version },
+    );
+    assert.ok(patched.ok);
+    assert.equal(patched.value.platform, "mobile");
+
+    // Explicit values are stored even when the board has Platform disabled.
+    const changed = await patchTask(
+      db,
+      project,
+      agent.value.agent.id,
+      withPlatform.value,
+      { platform: "web" },
+      { expectedVersion: patched.value.version },
+    );
+    assert.ok(changed.ok);
+    assert.equal(changed.value.platform, "web");
+
+    const authed = await authenticateAgentToken(db, agent.value.token);
+    assert.ok(authed);
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const response = await handleMcpRequest(db, authed, {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name, arguments: args },
+      });
+      assert.equal(response.status, 200);
+      if (response.status !== 200) throw new Error("Unexpected MCP response");
+      const result = response.body.result as { content: Array<{ text: string }>; isError?: boolean };
+      assert.equal(Boolean(result.isError), false);
+      return JSON.parse(result.content[0]!.text);
+    };
+    const mcpProjects = (await call("list_projects", {})) as { projects: Array<{ platformEnabled: boolean }> };
+    assert.equal(mcpProjects.projects[0]?.platformEnabled, false);
+    const mcpNone = (await call("create_task", { projectId: project, title: "MCP without platform" })) as {
+      task: { id: string; platform: string | null; version: number };
+    };
+    assert.equal(mcpNone.task.platform, null);
+    const mcpPlatform = (await call("create_task", {
+      projectId: project,
+      title: "MCP with platform",
+      platform: "mobile",
+    })) as { task: { id: string; platform: string | null; version: number } };
+    assert.equal(mcpPlatform.task.platform, "mobile");
+
+    await setEnabled(true);
+    assert.equal((await getBoard(db, project, "ada"))?.project.platformEnabled, true);
+    assert.equal(await platformOf(withPlatform.value), "web");
+
+    assert.equal((await updateTask(db, project, "ada", withPlatform.value, { title: "Cleared", platform: "" })).ok, true);
+    assert.equal(await platformOf(withPlatform.value), null);
+    current = await getTask(db, project, "ada", mcpPlatform.task.id);
+    assert.ok(current.ok);
+    const cleared = await patchTask(
+      db,
+      project,
+      "ada",
+      current.value.id,
+      { platform: null },
+      { expectedVersion: current.value.version },
+    );
+    assert.ok(cleared.ok);
+    assert.equal(cleared.value.platform, null);
+  } finally {
+    await db.close();
+  }
+});
+
+test("migrating existing projects enables Platform once and keeps later choices", async () => {
+  const { db, projectOf } = await fixture();
+  try {
+    const existing = await projectOf("ada", "Existing board");
+    const task = await createTask(db, existing, "ada", { title: "Existing task", platform: "web" });
+    assert.ok(task.ok);
+    await db.run("ALTER TABLE projects DROP COLUMN platform_enabled");
+    const name = await db.get<{ name: string }>("SELECT DATABASE() AS name");
+    assert.ok(name);
+    const url = process.env.DATABASE_URL?.trim() ? new URL(process.env.DATABASE_URL.trim()) : null;
+    const pool = mysql.createPool({
+      host: url?.hostname ?? "127.0.0.1",
+      port: url ? Number(url.port || 3306) : 3308,
+      user: process.env.MARIADB_ADMIN_USER ?? "root",
+      password: process.env.MARIADB_ADMIN_PASSWORD ?? "root",
+      database: name.name,
+      connectionLimit: 1,
+    });
+    try {
+      await ensureSchema(pool);
+      const migrated = await getBoard(db, existing, "ada");
+      assert.equal(migrated?.project.platformEnabled, true);
+      assert.equal(migrated?.tasks[0]?.platform, "web");
+
+      const fresh = await projectOf("ada", "New board");
+      assert.equal((await getBoard(db, fresh, "ada"))?.project.platformEnabled, false);
+
+      await ensureSchema(pool);
+      assert.equal((await getBoard(db, existing, "ada"))?.project.platformEnabled, true);
+      assert.equal((await getBoard(db, fresh, "ada"))?.project.platformEnabled, false);
+
+      assert.equal(
+        (await updateProject(db, existing, "ada", { title: "Existing board", publicRead: false, platformEnabled: false })).ok,
+        true,
+      );
+      await ensureSchema(pool);
+      assert.equal((await getBoard(db, existing, "ada"))?.project.platformEnabled, false);
+    } finally {
+      await pool.end();
     }
   } finally {
     await db.close();

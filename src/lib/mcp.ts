@@ -35,7 +35,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: "list_projects",
-    description: "List all projects this agent has access to, along with its role (read or edit).",
+    description: "List all projects this agent has access to, along with its role (read or edit) and whether Platform is enabled (platformEnabled).",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -78,7 +78,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
         title: { type: "string" },
         description: { type: ["string", "null"] },
         effort: { type: ["string", "null"], enum: ["xs", "s", "m", "l", "xl", null] },
-        platform: { type: ["string", "null"], enum: ["web", "mobile", null] },
+        platform: { type: ["string", "null"], enum: ["web", "mobile", null], description: "Optional platform: web or mobile. Null or omitted means no platform on creation; omitting it on update keeps the stored value. Stored as given even when Platform is disabled for the board." },
         category: { type: ["string", "null"] },
         deadline: { type: ["string", "null"], description: "Calendar day as YYYY-MM-DD" },
         assigneeId: { type: ["string", "null"], description: "User or agent ID with access to this board" },
@@ -99,7 +99,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
         title: { type: "string" },
         description: { type: ["string", "null"] },
         effort: { type: ["string", "null"], enum: ["xs", "s", "m", "l", "xl", null] },
-        platform: { type: ["string", "null"], enum: ["web", "mobile", null] },
+        platform: { type: ["string", "null"], enum: ["web", "mobile", null], description: "Optional platform: web or mobile. Null or omitted means no platform on creation; omitting it on update keeps the stored value. Stored as given even when Platform is disabled for the board." },
         category: { type: ["string", "null"] },
         deadline: { type: ["string", "null"], description: "Calendar day as YYYY-MM-DD; null to clear" },
         assigneeId: { type: ["string", "null"], description: "User or agent ID with access to this board; null to unassign" },
