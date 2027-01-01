@@ -81,6 +81,7 @@ type ProjectRow = {
   description: string | null;
   owner_id: string;
   public_read: number;
+  platform_enabled: number;
   created_at: string;
   owner_name: string;
 };
@@ -260,6 +261,7 @@ function toProject(row: ProjectRow): ProjectView {
     description: row.description,
     createdAt: row.created_at,
     publicRead: Boolean(row.public_read),
+    platformEnabled: Boolean(row.platform_enabled),
     ownerId: row.owner_id,
     ownerName: row.owner_name,
   };
@@ -327,8 +329,8 @@ export async function createProject(
   if (!title) return fail("Title is required.", "validation");
   const id = randomUUID();
   await db.run(
-    `INSERT INTO projects (id, title, description, owner_id, public_read, created_at)
-     VALUES (?, ?, ?, ?, 0, ?)`,
+    `INSERT INTO projects (id, title, description, owner_id, public_read, platform_enabled, created_at)
+     VALUES (?, ?, ?, ?, 0, 0, ?)`,
     [id, title, optionalText(input.description, LIMITS.description), userId, nowIso()],
   );
   return ok(id);
@@ -338,7 +340,7 @@ export async function updateProject(
   db: Sql,
   projectId: string,
   userId: string,
-  input: { title: string; description?: string | null; publicRead: boolean },
+  input: { title: string; description?: string | null; publicRead: boolean; platformEnabled?: boolean },
 ): Promise<Result<void>> {
   const access = await loadAccess(db, projectId, userId);
   if (!access) return fail("Project not found.", "not_found");
@@ -347,12 +349,13 @@ export async function updateProject(
   }
   const title = cleanText(input.title, LIMITS.title);
   if (!title) return fail("Title is required.", "validation");
-  await db.run("UPDATE projects SET title = ?, description = ?, public_read = ? WHERE id = ?", [
-    title,
-    optionalText(input.description, LIMITS.description),
-    input.publicRead ? 1 : 0,
-    projectId,
-  ]);
+  const fields = ["title = ?", "description = ?", "public_read = ?"];
+  const values: SqlValue[] = [title, optionalText(input.description, LIMITS.description), input.publicRead ? 1 : 0];
+  if (input.platformEnabled !== undefined) {
+    fields.push("platform_enabled = ?");
+    values.push(input.platformEnabled ? 1 : 0);
+  }
+  await db.run("UPDATE projects SET " + fields.join(", ") + " WHERE id = ?", [...values, projectId]);
   return ok(undefined);
 }
 
@@ -1238,7 +1241,7 @@ export async function updateTask(
       parsed.value.title,
       parsed.value.description,
       parsed.value.effort,
-      parsed.value.platform,
+      input.platform === undefined ? existing.platform : parsed.value.platform,
       parsed.value.category,
       parsed.value.deadline,
     ];

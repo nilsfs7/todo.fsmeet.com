@@ -35,6 +35,7 @@ type Mode = { type: "create" } | { type: "edit"; task: TaskView };
 
 export function TaskDialog({
   projectId,
+  platformEnabled,
   mode,
   suggestions,
   canEditTasks,
@@ -45,6 +46,7 @@ export function TaskDialog({
   onClose,
 }: {
   projectId: string;
+  platformEnabled: boolean;
   mode: Mode | null;
   suggestions: string[];
   canEditTasks: boolean;
@@ -77,6 +79,7 @@ export function TaskDialog({
           </div>
         </div>
         <TaskForm
+          platformEnabled={platformEnabled}
           key={mode.type === "edit" ? mode.task.id : "new"}
           projectId={projectId}
           mode={mode}
@@ -115,6 +118,7 @@ function useDialog(open: boolean) {
 
 function TaskForm({
   projectId,
+  platformEnabled,
   mode,
   suggestions,
   canEditTasks,
@@ -124,6 +128,7 @@ function TaskForm({
   onClose,
 }: {
   projectId: string;
+  platformEnabled: boolean;
   mode: Mode;
   suggestions: string[];
   canEditTasks: boolean;
@@ -146,7 +151,7 @@ function TaskForm({
       title: String(form.get("title") ?? ""),
       description: String(form.get("description") ?? ""),
       effort: String(form.get("effort") ?? ""),
-      platform: String(form.get("platform") ?? ""),
+      ...(platformEnabled ? { platform: String(form.get("platform") ?? "") } : {}),
       category: String(form.get("category") ?? ""),
       deadline: String(form.get("deadline") ?? ""),
       assigneeId: String(form.get("assignee") ?? ""),
@@ -233,18 +238,20 @@ function TaskForm({
             ]}
           />
         </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-foreground">Platform</span>
-          <SelectField
-            name="platform"
-            defaultValue={task?.platform ?? ""}
-            disabled={locked}
-            options={[
-              { value: "", label: "No platform" },
-              ...PLATFORMS.map((platform) => ({ value: platform, label: PLATFORM_LABELS[platform] })),
-            ]}
-          />
-        </label>
+        {platformEnabled ? (
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium text-foreground">Platform</span>
+            <SelectField
+              name="platform"
+              defaultValue={task?.platform ?? ""}
+              disabled={locked}
+              options={[
+                { value: "", label: "No platform" },
+                ...PLATFORMS.map((platform) => ({ value: platform, label: PLATFORM_LABELS[platform] })),
+              ]}
+            />
+          </label>
+        ) : null}
         <label className="block text-sm">
           <span className="mb-1 block font-medium text-foreground">Category</span>
           <SuggestField

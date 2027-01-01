@@ -46,6 +46,7 @@ export type ProjectView = {
   description: string | null;
   createdAt: string;
   publicRead: boolean;
+  platformEnabled: boolean;
   ownerId: string;
   ownerName: string;
 };

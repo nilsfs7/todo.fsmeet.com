@@ -68,6 +68,7 @@ export async function updateProjectAction(formData: FormData): Promise<void> {
     title: String(formData.get("title") ?? ""),
     description: String(formData.get("description") ?? ""),
     publicRead: formData.get("publicRead") === "on",
+    platformEnabled: formData.get("platformEnabled") === "on",
   });
   const target = `/projects/${projectId}/settings`;
   if (!result.ok) redirect(`${target}?error=${encodeURIComponent(result.error)}`);

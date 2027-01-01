@@ -28,6 +28,7 @@ A user can create projects and manage the ones they own. Each project is one boa
 | PRJ-6 | Title             | A project has a title.                                                                                 |
 | PRJ-7 | Created at        | A project has a creation date, set when the project is created.                                        |
 | PRJ-8 | Description       | A description is optional.                                                                             |
+| PRJ-9 | Platform setting  | Only the owner can enable or disable Platform in the board settings. Disabled for new projects; enabled for projects that existed before this setting. Enabling it shows the Platform field, card badges, and filter. Disabling it hides them and keeps stored values. |
 
 ## Board
 
@@ -53,7 +54,7 @@ A user can create projects and manage the ones they own. Each project is one boa
 | TSK-8 | Category     | Optional. See Categories.                                                                                                                                                            |
 | TSK-9 | Assignee     | Optional. A task can be assigned to one person who has access to the board. On a private board that is the owner and invited users. On a board that is public to read, signed-in users from `GET /v1/users` can be assigned. Users of type administrative and fan are not listed. Agents can be assigned when they are active on the project. |
 | TSK-10 | Share       | A task can be shared with a dedicated URL. Opening that URL while signed in opens the task. If the visitor is not signed in, they sign in first and then land on the task. |
-| TSK-11 | Platform    | Optional. A combo box with the values web and mobile, so it is clear which component is being worked on. |
+| TSK-11 | Platform    | Optional. Shown only when Platform is enabled for the board (PRJ-9). A combo box with the values web and mobile, so it is clear which component is being worked on. |
 | TSK-12 | Deadline    | Optional. A task can store a deadline. Choosing the day from a calendar is enough. If the deadline is in the past, the task is marked in color immediately. If the deadline is today, the task uses a warning color. |
 
 ## Categories
@@ -91,7 +92,7 @@ Tasks can be filtered. Several filters can be active at the same time; a task mu
 | FLT-2 | Creator  | Filter by the user who created the task.      |
 | FLT-3 | Age      | Filter to tasks younger than X days.          |
 | FLT-4 | Assignee | Filter by the person the task is assigned to. |
-| FLT-5 | Platform | Filter by platform.                           |
+| FLT-5 | Platform | Filter by platform. Shown only when Platform is enabled for the board (PRJ-9). |
 | FLT-6 | Combine  | More than one filter can be applied together. |
 
 ## Appearance

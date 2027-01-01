@@ -38,7 +38,7 @@ const nullableString = { type: ["string", "null"] };
 const taskFields = {
   description: nullableString,
   effort: { type: ["string", "null"], enum: [...EFFORTS, null] },
-  platform: { type: ["string", "null"], enum: [...PLATFORMS, null] },
+  platform: { type: ["string", "null"], enum: [...PLATFORMS, null], description: "Optional platform: web or mobile. Null or omitted means no platform on creation; omitting it on update keeps the stored value. Stored as given even when Platform is disabled for the board." },
   category: nullableString,
   deadline: { type: ["string", "null"], format: "date", description: "Calendar day as YYYY-MM-DD; null to clear" },
   assigneeId: {
@@ -236,9 +236,9 @@ export const openApiSpec = {
       Project: obj(
         {
           id: { type: "string" }, title: { type: "string" }, description: nullableString, createdAt: { type: "string", format: "date-time" },
-          publicRead: { type: "boolean" }, ownerId: { type: "string" }, ownerName: { type: "string" }, role: { type: "string", enum: ["owner", "edit", "read"] },
+          publicRead: { type: "boolean" }, platformEnabled: { type: "boolean", description: "Whether the board shows the Platform field, badges, and filter. Only the project owner can change this in board settings. Disabled for new projects; existing projects are enabled." }, ownerId: { type: "string" }, ownerName: { type: "string" }, role: { type: "string", enum: ["owner", "edit", "read"] },
         },
-        ["id", "title", "description", "createdAt", "publicRead", "ownerId", "ownerName", "role"],
+        ["id", "title", "description", "createdAt", "publicRead", "platformEnabled", "ownerId", "ownerName", "role"],
       ),
       Comment: obj(
         { id: { type: "string" }, body: { type: "string" }, createdAt: { type: "string", format: "date-time" }, updatedAt: { type: ["string", "null"], format: "date-time" }, authorId: { type: "string" }, authorName: { type: "string" } },

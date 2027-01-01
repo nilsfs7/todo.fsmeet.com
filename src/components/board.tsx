@@ -50,6 +50,7 @@ const DOT: Record<ColumnId, string> = {
 
 export function Board({
   projectId,
+  platformEnabled,
   role,
   initialTasks,
   currentUserId,
@@ -58,6 +59,7 @@ export function Board({
   peopleError,
 }: {
   projectId: string;
+  platformEnabled: boolean;
   role: Role;
   initialTasks: TaskView[];
   currentUserId: string;
@@ -89,7 +91,7 @@ export function Board({
     category: category || null,
     creatorId: creatorId || null,
     assigneeId: assigneeId || null,
-    platform: platform || null,
+    platform: platformEnabled && platform ? platform : null,
     youngerThanDays: Number(days) > 0 ? Number(days) : null,
   };
   const filtering = filtersAreActive(filter);
@@ -150,7 +152,7 @@ export function Board({
 
   return (
     <div>
-      <div className="mb-5 grid gap-3 rounded-2xl border border-border bg-background p-4 shadow-xs sm:grid-cols-2 xl:grid-cols-6">
+      <div className={"mb-5 grid gap-3 rounded-2xl border border-border bg-background p-4 shadow-xs sm:grid-cols-2 " + (platformEnabled ? "xl:grid-cols-6" : "xl:grid-cols-5")}>
         <FilterSelect
           label="Category"
           value={category}
@@ -169,15 +171,17 @@ export function Board({
           onChange={setAssigneeId}
           options={[{ value: "", label: "Anyone" }, ...assignees.map((person) => ({ value: person.id, label: person.name }))]}
         />
-        <FilterSelect
-          label="Platform"
-          value={platform}
-          onChange={setPlatform}
-          options={[
-            { value: "", label: "Any platform" },
-            ...PLATFORMS.map((value) => ({ value, label: PLATFORM_LABELS[value] })),
-          ]}
-        />
+        {platformEnabled ? (
+          <FilterSelect
+            label="Platform"
+            value={platform}
+            onChange={setPlatform}
+            options={[
+              { value: "", label: "Any platform" },
+              ...PLATFORMS.map((value) => ({ value, label: PLATFORM_LABELS[value] })),
+            ]}
+          />
+        ) : null}
         <label className="block text-xs font-medium text-muted-foreground">
           Younger than (days)
           <input
@@ -228,6 +232,7 @@ export function Board({
           {COLUMNS.map((column) => (
             <Column
               key={column}
+              platformEnabled={platformEnabled}
               column={column}
               tasks={visible.filter((task) => task.column === column)}
               canDrag={canDrag}
@@ -243,7 +248,7 @@ export function Board({
             <article
               className={`rounded-xl border px-3.5 py-3 shadow-lg ${deadlineCardClass(activeTone)}`}
             >
-              <CardBody task={activeTask} generatedAt={generatedAt} />
+              <CardBody task={activeTask} generatedAt={generatedAt} platformEnabled={platformEnabled} />
             </article>
           ) : null}
         </DragOverlay>
@@ -251,6 +256,7 @@ export function Board({
 
       <TaskDialog
         projectId={projectId}
+        platformEnabled={platformEnabled}
         mode={mode}
         suggestions={suggestions}
         canEditTasks={canEdit}
@@ -285,6 +291,7 @@ function FilterSelect({
 
 function Column({
   column,
+  platformEnabled,
   tasks,
   canDrag,
   canEdit,
@@ -293,6 +300,7 @@ function Column({
   onCreate,
 }: {
   column: ColumnId;
+  platformEnabled: boolean;
   tasks: TaskView[];
   canDrag: boolean;
   canEdit: boolean;
@@ -319,7 +327,7 @@ function Column({
         <div ref={setNodeRef} className="flex min-h-48 flex-col gap-2">
           {tasks.length === 0 ? <p className="px-1 text-sm text-muted-foreground">No tasks</p> : null}
           {tasks.map((task) => (
-            <TaskCard key={task.id} task={task} canDrag={canDrag} href={taskHref(projectId, task.id)} generatedAt={generatedAt} />
+            <TaskCard key={task.id} task={task} platformEnabled={platformEnabled} canDrag={canDrag} href={taskHref(projectId, task.id)} generatedAt={generatedAt} />
           ))}
         </div>
       </SortableContext>
@@ -329,11 +337,13 @@ function Column({
 
 function TaskCard({
   task,
+  platformEnabled,
   canDrag,
   href,
   generatedAt,
 }: {
   task: TaskView;
+  platformEnabled: boolean;
   canDrag: boolean;
   href: string;
   generatedAt: number;
@@ -367,16 +377,16 @@ function TaskCard({
           </button>
         ) : null}
         <Link href={href} className="min-w-0 flex-1 text-left">
-          <CardBody task={task} generatedAt={generatedAt} />
+          <CardBody task={task} generatedAt={generatedAt} platformEnabled={platformEnabled} />
         </Link>
       </div>
     </article>
   );
 }
 
-function CardBody({ task, generatedAt }: { task: TaskView; generatedAt: number }) {
+function CardBody({ task, generatedAt, platformEnabled }: { task: TaskView; generatedAt: number; platformEnabled: boolean }) {
   const effort = effortLabel(task.effort);
-  const platform = platformLabel(task.platform);
+  const platform = platformEnabled ? platformLabel(task.platform) : null;
   const claimed = isClaimActive(task, generatedAt);
   return (
     <>
